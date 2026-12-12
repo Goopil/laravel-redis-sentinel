@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/goopil/laravel-redis-sentinel/actions/workflows/tests.yml/badge.svg)](https://github.com/goopil/laravel-redis-sentinel/actions/workflows/tests.yml)
 [![codecov](https://codecov.io/gh/goopil/laravel-redis-sentinel/graph/badge.svg)](https://codecov.io/gh/goopil/laravel-redis-sentinel)
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/quality_gate?project=Goopil_laravel-redis-sentinel)](https://sonarcloud.io/summary/new_code?id=Goopil_laravel-redis-sentinel)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=Goopil_laravel-redis-sentinel&metric=alert_status)](https://sonarcloud.io/dashboard?id=Goopil_laravel-redis-sentinel)
 [![License: LGPL v3](https://img.shields.io/badge/License-LGPL%20v3-blue.svg)](https://www.gnu.org/licenses/lgpl-3.0)
 [![PHP Version](https://img.shields.io/badge/PHP-8.2%20%7C%208.3%20%7C%208.4%20%7C%208.5-blue)](https://www.php.net/)
 [![Laravel](https://img.shields.io/badge/Laravel-10%20%7C%2011%20%7C%2012%20%7C%2013-red)](https://laravel.com/)
