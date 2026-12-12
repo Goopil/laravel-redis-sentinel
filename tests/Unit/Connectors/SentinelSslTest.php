@@ -6,7 +6,6 @@ use Goopil\LaravelRedisSentinel\Exceptions\ConfigurationException;
 
 beforeEach(function () {
     $breakers = new ReflectionProperty(RedisSentinelConnector::class, 'resolutionBreakers');
-    $breakers->setAccessible(true);
     $breakers->setValue(null, []);
 });
 

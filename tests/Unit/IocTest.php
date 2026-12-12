@@ -24,7 +24,6 @@ describe('Ioc bindings', function () {
 
         $provider = new RedisSentinelServiceProvider(app());
         $method = new ReflectionMethod($provider, 'bootOverrides');
-        $method->setAccessible(true);
         $method->invoke($provider);
 
         expect(app()->make('redis'))->toBe('native redis manager')
@@ -47,7 +46,6 @@ describe('Ioc bindings', function () {
 
         $provider = new RedisSentinelServiceProvider(app());
         $method = new ReflectionMethod($provider, 'bootOverrides');
-        $method->setAccessible(true);
         $method->invoke($provider);
 
         $newInstance = app()->make('redis');
@@ -71,7 +69,6 @@ describe('Ioc bindings', function () {
 
         $provider = new RedisSentinelServiceProvider(app());
         $method = new ReflectionMethod($provider, 'bootOverrides');
-        $method->setAccessible(true);
         $method->invoke($provider);
 
         expect(app()->make('redis'))->toBeInstanceOf(RedisManager::class)
@@ -121,24 +118,20 @@ describe('Ioc bindings', function () {
         $store = $cacheStore->getStore();
 
         $ref = new ReflectionProperty($store, 'connection');
-        $ref->setAccessible(true);
         $originalConnection = $ref->getValue($store);
 
         $provider = new RedisSentinelServiceProvider(app());
         $bootMethod = new ReflectionMethod($provider, 'bootSessionHandler');
-        $bootMethod->setAccessible(true);
         $bootMethod->invoke($provider);
 
         $sessionManager = app()->make('session');
         $driversRef = new ReflectionProperty($sessionManager, 'drivers');
-        $driversRef->setAccessible(true);
         $driversRef->setValue($sessionManager, []);
 
         $handler = app()->make('session')->driver('phpredis-sentinel')->getHandler();
         $handlerStore = $handler->getCache()->getStore();
 
         $handlerConnectionRef = new ReflectionProperty($handlerStore, 'connection');
-        $handlerConnectionRef->setAccessible(true);
         $handlerConnection = $handlerConnectionRef->getValue($handlerStore);
 
         $afterConnection = $ref->getValue($store);

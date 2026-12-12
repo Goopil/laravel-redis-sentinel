@@ -27,7 +27,6 @@ class TestCase extends Orchestra
 
         // Reset the Sentinel resolution breaker between tests (static connector state)
         $breakers = new ReflectionProperty(RedisSentinelConnector::class, 'resolutionBreakers');
-        $breakers->setAccessible(true);
         $breakers->setValue(null, []);
 
         // Load workbench routes

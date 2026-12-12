@@ -67,7 +67,6 @@ test('bootOctane listens to all Octane lifecycle events', function () {
 
     $provider = new RedisSentinelServiceProvider(app());
     $method = new ReflectionMethod($provider, 'bootOctane');
-    $method->setAccessible(true);
     $method->invoke($provider);
 
     $expectedEvents = [
@@ -98,7 +97,6 @@ test('octane lifecycle callback resets stickiness on all sentinel connections', 
 
     $manager = app(RedisSentinelManager::class);
     $connectionsProp = new ReflectionProperty(RedisSentinelManager::class, 'connections');
-    $connectionsProp->setAccessible(true);
     $connectionsProp->setValue($manager, ['phpredis-sentinel' => $connection]);
 
     $captured = [];

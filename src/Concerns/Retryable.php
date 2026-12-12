@@ -79,33 +79,61 @@ trait Retryable
             try {
                 $result = $callback();
 
-                if ($attempts > 0 && is_callable($onReconnect)) {
+                if ($attempts > 0 && $onReconnect !== null) {
                     $onReconnect($attempts);
                 }
 
                 return $result;
             } catch (Throwable $exception) {
-                if (! $this->isRetryableException($exception) || empty($this->retryMessages) || ! Str::contains($exception->getMessage(), $this->retryMessages, ignoreCase: true)) {
-                    throw $exception;
-                }
-
-                $attempts++;
-
-                if (is_callable($onFail)) {
-                    $onFail($exception, $attempts);
-                }
-
-                if ($attempts > $this->retryLimit) {
-                    if (is_callable($onMaxFail)) {
-                        $onMaxFail($exception, $attempts);
-                    }
-
-                    throw $exception;
-                }
-
-                $this->sleepWithBackoff($attempts);
+                $attempts = $this->registerFailure($exception, $attempts, $onFail, $onMaxFail);
             }
         }
+    }
+
+    /**
+     * A failure is replayed only when it is a retryable transport error whose
+     * message matches one of the configured retry messages.
+     */
+    private function shouldRetry(Throwable $exception): bool
+    {
+        return $this->isRetryableException($exception)
+            && $this->retryMessages !== []
+            && Str::contains($exception->getMessage(), $this->retryMessages, ignoreCase: true);
+    }
+
+    /**
+     * Count a failed attempt, notify the listeners, and give up when the
+     * retries are exhausted.
+     *
+     * @param  callable(Throwable, int): mixed|null  $onFail
+     * @param  callable(Throwable, int): mixed|null  $onMaxFail
+     * @return int the updated attempt count, when the caller must retry
+     *
+     * @throws Throwable when the failure is not retryable or the retries are exhausted
+     */
+    private function registerFailure(Throwable $exception, int $attempts, ?callable $onFail, ?callable $onMaxFail): int
+    {
+        if (! $this->shouldRetry($exception)) {
+            throw $exception;
+        }
+
+        $attempts++;
+
+        if ($onFail !== null) {
+            $onFail($exception, $attempts);
+        }
+
+        if ($attempts > $this->retryLimit) {
+            if ($onMaxFail !== null) {
+                $onMaxFail($exception, $attempts);
+            }
+
+            throw $exception;
+        }
+
+        $this->sleepWithBackoff($attempts);
+
+        return $attempts;
     }
 
     /**
