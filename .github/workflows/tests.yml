@@ -228,11 +228,12 @@ jobs:
           fail_ci_if_error: false
 
       - name: SonarCloud Scan
-        # Primary matrix cell only; skipped until the SONAR_TOKEN secret exists
-        if: ${{ matrix.primary && secrets.SONAR_TOKEN != '' }}
-        uses: sonarsource/sonarqube-scan-action@v8
+        # Primary matrix cell only; skipped until the SONAR_TOKEN secret exists.
+        # secrets is not available in step-level if, so the guard tests env instead.
+        if: ${{ matrix.primary && env.SONAR_TOKEN != '' }}
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        uses: sonarsource/sonarqube-scan-action@v8
 
       - name: Cleanup Redis Cluster
         if: always()
