@@ -103,6 +103,12 @@ jobs:
             laravel: 11
           - php: 8.2
             laravel: 13
+        include:
+          # Canonical combo: runs the SonarCloud scan (quality gate + PR decoration)
+          - php: 8.4
+            laravel: 12
+            redis: 7
+            primary: true
 
     name: PHP ${{ matrix.php }} - L${{ matrix.laravel }} - R${{ matrix.redis }}
 
@@ -220,6 +226,13 @@ jobs:
           report_type: test_results
           flags: php-${{ matrix.php }},laravel-${{ matrix.laravel }},redis-${{ matrix.redis }}
           fail_ci_if_error: false
+
+      - name: SonarCloud Scan
+        # Primary matrix cell only; skipped until the SONAR_TOKEN secret exists
+        if: ${{ matrix.primary && secrets.SONAR_TOKEN != '' }}
+        uses: sonarsource/sonarqube-scan-action@v8
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
       - name: Cleanup Redis Cluster
         if: always()
