@@ -1,3 +1,10 @@
+## [1.10.6](https://github.com/Goopil/laravel-redis-sentinel/compare/1.10.5...1.10.6) (2026-12-12)
+
+
+### Bug Fixes
+
+* use proper fingerprint for cache key ([319de30](https://github.com/Goopil/laravel-redis-sentinel/commit/319de30f2542e21b1c8b35d271ec02f60230198d))
+
 ## [1.10.5](https://github.com/Goopil/laravel-redis-sentinel/compare/1.10.4...1.10.5) (2026-12-12)
 
 
