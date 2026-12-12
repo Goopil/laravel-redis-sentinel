@@ -515,8 +515,6 @@ class RedisSentinelConnector extends PhpRedisConnector
 
         sort($endpoints);
 
-        // xxh128: non-cryptographic 128-bit fingerprint — this key never
-        // guards a secret, it only namespaces in-memory cache entries.
         return $service.'-'.hash('xxh128', implode(',', $endpoints));
     }
 
