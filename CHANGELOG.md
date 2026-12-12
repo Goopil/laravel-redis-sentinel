@@ -1,3 +1,10 @@
+## [1.10.5](https://github.com/Goopil/laravel-redis-sentinel/compare/1.10.4...1.10.5) (2026-12-12)
+
+
+### Bug Fixes
+
+* **ci:** use env context in Sonar scan guard ([#135](https://github.com/Goopil/laravel-redis-sentinel/issues/135)) ([4822ffb](https://github.com/Goopil/laravel-redis-sentinel/commit/4822ffba69efc79f297d041f3b3160c466ef5899))
+
 ## [1.10.4](https://github.com/Goopil/laravel-redis-sentinel/compare/1.10.3...1.10.4) (2026-10-22)
 
 
