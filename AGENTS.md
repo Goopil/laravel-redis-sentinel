@@ -6,7 +6,7 @@ High-signal guidance for OpenCode sessions working in this repo.
 
 ```bash
 composer test                 # Run all tests (vendor/bin/pest)
-composer test:coverage        # Tests + coverage, min 50%
+composer test:coverage        # Tests + coverage, min 70%
 composer lint                 # Pint check (does not modify)
 composer format               # Pint auto-fix
 
@@ -29,6 +29,10 @@ docker compose down           # Stop
 All Redis services use password `test`. Two compose files exist:
 - `docker-compose.yml` — local dev, hardcoded ports (use this for local testing)
 - `tests/ci/docker-compose.yml` — CI only, ports via env vars, do not call directly
+
+The same compose file also ships a Valkey bench (:6385-6388) — no dedicated Valkey tests; the suite is re-run against it in CI (`tests-valkey` job) via env vars.
+
+Gotcha: `redis` (standalone) binds host port 6379. If anything else holds it locally (e.g. an SSH tunnel), its tests fail with `WRONGPASS` no matter the code. Workaround: `docker run -d -p 16379:6379 redis:alpine redis-server --requirepass "test" --port 6379` then `REDIS_STANDALONE_PORT=16379 composer test`.
 
 ## TLS tests
 
@@ -63,10 +67,15 @@ Retry delays are overridden to 1ms in `TestCase` for speed.
 
 `tests/Feature/Horizon/*` runs only when `laravel/horizon` is installed. CI has a dedicated job (`tests-without-horizon`) that removes Horizon and excludes those tests via a PHP file filter. If you remove Horizon locally, expect those tests to be skipped/excluded.
 
+## SonarCloud
+
+Config lives in `sonar-project.properties` — organization must stay `goopil` (the project key `Goopil_laravel-redis-sentinel` only exists there; any other org silently drops the scan). Rule exclusions: S3011 (all files — reflection access to private members is a legitimate test pattern, `setAccessible` is a no-op on PHP 8.1+), S3776/S138 (tests only — E2E Pest closures are verbose by design). The dashboard only refreshes when a scan runs and nothing in CI triggers one currently: before acting on SonarCloud numbers, check the issue dates in the report — a stale report describes code that no longer exists.
+
 ## Architecture
 
 - `RedisSentinelManager` extends Laravel's `RedisManager`; registers the `phpredis-sentinel` driver via `RedisSentinelConnector`.
 - `RedisSentinelConnection` extends `PhpRedisConnection` and implements read/write splitting with per-execution-context state (`src/Context/`): each coroutine (Swoole/OpenSwoole) or worker process owns its master/replica clients, stickiness and transaction level. The per-command swap still mutates `$this->client` but targets context clients and restores the previous value; split mode creates per-context clients lazily, non-split keeps the shared constructor client.
+- Retry logic lives in the `Retryable` trait (shared by connection + connector): `shouldRetry()` decides replay (retryable transport error AND message matching `retryMessages`), `registerFailure()` handles count → `onFail` → limit → `onMaxFail`/`throw` → backoff. Any other `Throwable` — e.g. exceptions raised inside user callbacks — propagates immediately, never replayed.
 - `NodeAddressCache` is an in-memory singleton — not shared across workers/processes, but persists between requests in Octane. Stale cache can mask failovers in long-running processes.
 - `RedisSentinelServiceProvider` overrides Laravel's global `redis`/`redis.connection` bindings by default (`override_laravel_redis: true`). Disabling this breaks Horizon compatibility — Horizon resolves Redis through the global binding.
 - Read-only command allowlist is hardcoded in `RedisSentinelConnection::READ_ONLY_COMMAND` (not configurable).
@@ -76,6 +85,7 @@ Retry delays are overridden to 1ms in `TestCase` for speed.
 Releases are automated via `semantic-release` (runs on `main` after the Tests workflow passes).
 - `feat:` → minor, `fix:` → patch, `BREAKING CHANGE` footer → major
 - Branch `dev-*` triggers CI but does not release
+- The Release job must run Node >= 26.13 (`semantic-release` 26 requirement) — pinning Node 24 fails every release run before publishing
 
 ## Style
 
