@@ -5,7 +5,6 @@ use Goopil\LaravelRedisSentinel\Connectors\RedisSentinelConnector;
 
 beforeEach(function () {
     $ref = new ReflectionProperty(RedisSentinelConnector::class, 'resolutionBreakers');
-    $ref->setAccessible(true);
     $ref->setValue(null, []);
 });
 

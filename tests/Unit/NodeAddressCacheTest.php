@@ -71,7 +71,6 @@ test('forgetMaster removes service entry when no replicas remain', function () {
     $cache->forgetMaster('mymaster');
 
     $ref = new ReflectionProperty($cache, 'nodes');
-    $ref->setAccessible(true);
 
     expect($ref->getValue($cache))->not->toHaveKey('mymaster');
 });

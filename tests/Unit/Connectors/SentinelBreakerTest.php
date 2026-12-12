@@ -78,7 +78,6 @@ test('breaker closes after the cooldown and a full resolution cycle runs again',
     expect($calls)->toBe(2);
 
     $openedAt = new ReflectionProperty(RedisSentinelConnector::class, 'resolutionBreakers');
-    $openedAt->setAccessible(true);
     $state = $openedAt->getValue();
     $key = array_key_first($state);
     $state[$key]['openedAt'] = microtime(true) - 10.0;
@@ -102,7 +101,6 @@ test('a successful resolution resets the breaker counter', function () {
         ->and($calls)->toBe(2);
 
     $failures = new ReflectionProperty(RedisSentinelConnector::class, 'resolutionBreakers');
-    $failures->setAccessible(true);
 
     expect($failures->getValue())->toBe([]);
 });

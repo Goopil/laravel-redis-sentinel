@@ -112,7 +112,6 @@ test('resolveConnector does not mutate driver property', function () {
     $manager->extend('phpredis', fn () => $connector);
 
     $driverProp = new ReflectionProperty($manager, 'driver');
-    $driverProp->setAccessible(true);
     $originalDriver = $driverProp->getValue($manager);
 
     $manager->resolveConnector('default');
@@ -305,7 +304,6 @@ if (class_exists(RedisConnector::class)) {
 
         $manager = new RedisSentinelManager(app(), 'phpredis', []);
         $method = new ReflectionMethod($manager, 'patchHorizonPrefix');
-        $method->setAccessible(true);
 
         $result = $method->invoke($manager, 'horizon', ['options' => ['prefix' => 'old:']]);
 
@@ -317,7 +315,6 @@ if (class_exists(RedisConnector::class)) {
 
         $manager = new RedisSentinelManager(app(), 'phpredis', []);
         $method = new ReflectionMethod($manager, 'patchHorizonPrefix');
-        $method->setAccessible(true);
 
         $result = $method->invoke($manager, 'horizon', ['options' => ['prefix' => 'existing:']]);
 
@@ -330,7 +327,6 @@ if (class_exists(RedisConnector::class)) {
 
         $manager = new RedisSentinelManager(app(), 'phpredis', []);
         $method = new ReflectionMethod($manager, 'patchHorizonPrefix');
-        $method->setAccessible(true);
 
         $result = $method->invoke($manager, 'default', ['options' => ['prefix' => 'default:']]);
 
@@ -342,7 +338,6 @@ if (class_exists(RedisConnector::class)) {
 
         $manager = new RedisSentinelManager(app(), 'phpredis', []);
         $method = new ReflectionMethod($manager, 'patchHorizonPrefix');
-        $method->setAccessible(true);
 
         $result = $method->invoke($manager, 'horizon', ['options' => ['prefix' => 'default:']]);
 
@@ -354,7 +349,6 @@ if (class_exists(RedisConnector::class)) {
 
         $manager = new RedisSentinelManager(app(), 'phpredis', []);
         $method = new ReflectionMethod($manager, 'patchHorizonConnectionName');
-        $method->setAccessible(true);
 
         expect($method->invoke($manager, 'horizon'))->toBe('my-sentinel');
     });
@@ -365,7 +359,6 @@ test('patchHorizonConnectionName returns original name when not horizon', functi
 
     $manager = new RedisSentinelManager(app(), 'phpredis', []);
     $method = new ReflectionMethod($manager, 'patchHorizonConnectionName');
-    $method->setAccessible(true);
 
     expect($method->invoke($manager, 'default'))->toBe('default')
         ->and($method->invoke($manager, 'cache'))->toBe('cache');
@@ -376,7 +369,6 @@ test('patchHorizonConnectionName returns original name when not in horizon conte
 
     $manager = new RedisSentinelManager(app(), 'phpredis', []);
     $method = new ReflectionMethod($manager, 'patchHorizonConnectionName');
-    $method->setAccessible(true);
 
     expect($method->invoke($manager, 'horizon'))->toBe('horizon');
 });
@@ -386,7 +378,6 @@ test('patchHorizonConnectionName uses default when name is null', function () {
 
     $manager = new RedisSentinelManager(app(), 'phpredis', []);
     $method = new ReflectionMethod($manager, 'patchHorizonConnectionName');
-    $method->setAccessible(true);
 
     expect($method->invoke($manager))->toBe('default');
 });

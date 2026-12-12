@@ -12,7 +12,6 @@ use RuntimeException;
 
 beforeEach(function () {
     $property = new ReflectionProperty(LoggableTestObject::class, 'swallowedLogNotified');
-    $property->setAccessible(true);
     $property->setValue(null, false);
 });
 

@@ -23,11 +23,8 @@ test('connector uses injected config instead of global helper', function () {
 
     $reflection = new ReflectionClass($connector);
     $limitProp = $reflection->getProperty('retryLimit');
-    $limitProp->setAccessible(true);
     $delayProp = $reflection->getProperty('retryDelay');
-    $delayProp->setAccessible(true);
     $messagesProp = $reflection->getProperty('retryMessages');
-    $messagesProp->setAccessible(true);
 
     expect($limitProp->getValue($connector))->toBe(7)
         ->and($delayProp->getValue($connector))->toBe(500)

@@ -32,7 +32,6 @@ test('Horizon queue connector is used when Horizon is configured for Sentinel', 
 
     $provider = new RedisSentinelServiceProvider(app());
     $method = new ReflectionMethod($provider, 'bootQueue');
-    $method->setAccessible(true);
     $method->invoke($provider);
 
     expect($provider->isHorizonContext())->toBeTrue()
