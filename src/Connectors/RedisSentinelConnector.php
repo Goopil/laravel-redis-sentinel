@@ -515,7 +515,7 @@ class RedisSentinelConnector extends PhpRedisConnector
 
         sort($endpoints);
 
-        return $service.'-'.sha1(implode(',', $endpoints));
+        return $service.'-'.hash('sha256', implode(',', $endpoints));
     }
 
     /**
