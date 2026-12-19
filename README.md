@@ -4,7 +4,7 @@
 [![codecov](https://codecov.io/gh/goopil/laravel-redis-sentinel/graph/badge.svg)](https://codecov.io/gh/goopil/laravel-redis-sentinel)
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=Goopil_laravel-redis-sentinel&metric=alert_status)](https://sonarcloud.io/dashboard?id=Goopil_laravel-redis-sentinel)
 [![License: LGPL v3](https://img.shields.io/badge/License-LGPL%20v3-blue.svg)](https://www.gnu.org/licenses/lgpl-3.0)
-[![PHP Version](https://img.shields.io/badge/PHP-8.2%20%7C%208.3%20%7C%208.4%20%7C%208.5-blue)](https://www.php.net/)
+[![PHP Version](https://img.shields.io/badge/PHP-8.2%20%7C%208.3%20%7C%208.4%20%7C%208.5%20%7C%208.6-blue)](https://www.php.net/)
 [![Laravel](https://img.shields.io/badge/Laravel-10%20%7C%2011%20%7C%2012%20%7C%2013-red)](https://laravel.com/)
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/goopil/laravel-redis-sentinel.svg)](https://packagist.org/packages/goopil/laravel-redis-sentinel)
 [![Total Downloads](https://img.shields.io/packagist/dt/goopil/laravel-redis-sentinel.svg)](https://packagist.org/packages/goopil/laravel-redis-sentinel)
@@ -51,7 +51,7 @@ managing Sentinel-specific logic.
 
 ## Requirements
 
-- **PHP**: ^8.2, ^8.3, ^8.4, ^8.5
+- **PHP**: ^8.2, ^8.3, ^8.4, ^8.5, ^8.6
 - **Laravel**: ^10, ^11, ^12, ^13
 - **PHP Extension**: `redis` (PhpRedis)
 - **Optional**: [Laravel Horizon](https://laravel.com/docs/horizon) for queue management
@@ -59,6 +59,7 @@ managing Sentinel-specific logic.
 > ⚠️ **Important**: PHP 8.5 requires Laravel 12. Laravel 11 does not officially support PHP 8.5.
 > See [Laravel Support Matrix](https://laravel.com/docs/12.x/releases#support-policy) for details.
 > ⚠️ **Important**: Laravel 13 requires PHP 8.3 or higher.
+> ⚠️ **Important**: PHP 8.6 requires Laravel 13. Laravel 12 does not officially support PHP 8.6.
 
 ### Redis Setup
 
@@ -1035,7 +1036,7 @@ tests/
 
 The package includes a comprehensive GitHub Actions workflow that tests:
 
-- PHP 8.2, 8.3, 8.4, 8.5
+- PHP 8.2, 8.3, 8.4, 8.5, 8.6
 - Laravel 10, 11, 12, 13
 - Redis 6, 7, 8
 - Valkey 8 (dedicated `tests-valkey` job)

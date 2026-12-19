@@ -165,7 +165,7 @@ The cluster includes:
 ### CI/CD
 
 All pull requests run through GitHub Actions with:
-- PHP versions: 8.2, 8.3, 8.4, 8.5
+- PHP versions: 8.2, 8.3, 8.4, 8.5, 8.6
 - Laravel versions: 10, 11, 12, 13
 - Redis versions: 6, 7
 - Valkey 8 (dedicated job)
