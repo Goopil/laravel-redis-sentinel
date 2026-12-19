@@ -207,7 +207,9 @@ jobs:
           echo "Redis Sentinel is ready!"
 
       - name: Execute tests
-        run: vendor/bin/pest --coverage-clover coverage.xml --min=70 --testdox --log-junit junit.xml
+        # No --testdox: with Pest 5 (L13 lanes), PHPUnit 13 exits 1 on the
+        # runner warning "--no-output and --testdox cannot be used together"
+        run: vendor/bin/pest --coverage-clover coverage.xml --min=70 --log-junit junit.xml
         env:
           REDIS_PASSWORD: test
           REDIS_SENTINEL_PASSWORD: test
