@@ -24,7 +24,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: 8.5
+          php-version: 8.6
           extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, readline, ldap, msgpack, igbinary, redis, sodium
           coverage: none
 
@@ -61,7 +61,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: 8.5
+          php-version: 8.6
           extensions: redis
           coverage: none
 
@@ -93,7 +93,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: [8.2, 8.3, 8.4, 8.5]
+        php: [8.2, 8.3, 8.4, 8.5, 8.6]
         laravel: [10, 11, 12, 13]
         redis: [6, 7, 8]
         exclude:
@@ -103,6 +103,14 @@ jobs:
             laravel: 11
           - php: 8.2
             laravel: 13
+          - php: 8.6
+            laravel: 10
+          - php: 8.6
+            laravel: 11
+          - php: 8.6
+            laravel: 12
+          - php: 8.6
+            redis: 6
         include:
           # Canonical combo: runs the SonarCloud scan (quality gate + PR decoration)
           - php: 8.4
@@ -144,7 +152,7 @@ jobs:
           # Base: 7000 + (index * 10) where index is calculated from matrix values
           # This ensures each job gets 5 consecutive ports (main, replica1, replica2, standalone, sentinel)
 
-          PHP_INDEX=$(echo "${{ matrix.php }}" | sed 's/8\.//' | sed 's/\.//g')  # 8.2->2, 8.3->3, 8.4->4, 8.5->5
+          PHP_INDEX=$(echo "${{ matrix.php }}" | sed 's/8\.//' | sed 's/\.//g')  # 8.2->2, 8.3->3, 8.4->4, 8.5->5, 8.6->6
           LARAVEL_INDEX=${{ matrix.laravel }}  # 10, 11, 12
           REDIS_INDEX=${{ matrix.redis }}  # 6, 7
 
@@ -199,7 +207,9 @@ jobs:
           echo "Redis Sentinel is ready!"
 
       - name: Execute tests
-        run: vendor/bin/pest --coverage-clover coverage.xml --min=70 --testdox --log-junit junit.xml
+        # No --testdox: with Pest 5 (L13 lanes), PHPUnit 13 exits 1 on the
+        # runner warning "--no-output and --testdox cannot be used together"
+        run: vendor/bin/pest --coverage-clover coverage.xml --min=70 --log-junit junit.xml
         env:
           REDIS_PASSWORD: test
           REDIS_SENTINEL_PASSWORD: test
