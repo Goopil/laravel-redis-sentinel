@@ -1,3 +1,9 @@
+# [1.11.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.10.6...1.11.0) (2026-12-19)
+
+### Features
+
+* Add PHP 8.6 support with Laravel 13 lanes ([#144](https://github.com/Goopil/laravel-redis-sentinel/issues/144)) ([39b8ecf](https://github.com/Goopil/laravel-redis-sentinel/commit/39b8ecf68d7412d7414215638879298dd809860b))
+
 ## [1.10.6](https://github.com/Goopil/laravel-redis-sentinel/compare/1.10.5...1.10.6) (2026-12-12)
 
 
