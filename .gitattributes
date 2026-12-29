@@ -1,20 +1,39 @@
+# Exported in dist archives (zip/tar): src/, config/, composer.json, LICENSE
+
 .idea export-ignore
+node_modules export-ignore
 vendor export-ignore
-readme.md export-ignore
-LICENSE export-ignore
+
+README.md export-ignore
+CHANGELOG.md export-ignore
 CONTRIBUTING.md export-ignore
+SECURITY.md export-ignore
+
+docs export-ignore
+AGENTS.md export-ignore
 
 tests export-ignore
 testbench.yaml export-ignore
 workbench export-ignore
 phpunit.xml export-ignore
 .phpunit.cache export-ignore
+phpstan.neon export-ignore
+phpstan-stubs.php export-ignore
 pint.json export-ignore
 composer.lock export-ignore
 
+.github export-ignore
 .git export-ignore
 .gitignore export-ignore
 .gitattributes export-ignore
-.github export-ignore
+.nvmrc export-ignore
+.releaserc.json export-ignore
+codecov.yml export-ignore
+sonar-project.properties export-ignore
 
 docker-compose.yml export-ignore
+docker-compose.tls.yml export-ignore
+docker-compose.chaos.yml export-ignore
+
+package.json export-ignore
+package-lock.json export-ignore
