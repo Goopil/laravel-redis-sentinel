@@ -225,6 +225,20 @@ test('--watch stays plaintext without sentinel.ssl', function () {
         ->and($args[6])->toBeNull();
 });
 
+test('--watch rejects a non-array sentinel.ssl at command level', function () {
+    config(['database.redis.phpredis-sentinel' => [
+        'client' => 'phpredis-sentinel',
+        'sentinel' => ['host' => '127.0.0.1', 'port' => 26379, 'ssl' => 'yes'],
+    ]]);
+
+    Artisan::call('sentinel:status', [
+        '--connection' => ['phpredis-sentinel'],
+        '--watch' => true,
+    ]);
+
+    expect(Artisan::output())->toContain('must be an array');
+});
+
 test('--watch rejects a non-array sentinel.ssl', function () {
     SentinelStatus::connectArguments(['sentinel' => ['host' => '10.0.0.1', 'ssl' => 'yes']], '10.0.0.1', 26379);
 })->throws(ConfigurationException::class, 'must be an array');
