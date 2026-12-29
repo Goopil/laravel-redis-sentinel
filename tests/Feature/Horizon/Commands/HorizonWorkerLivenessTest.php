@@ -2,8 +2,10 @@
 
 use Goopil\LaravelRedisSentinel\Connectors\RedisSentinelConnector;
 use Goopil\LaravelRedisSentinel\RedisSentinelManager;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Redis\Connections\Connection;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Event;
 use Laravel\Horizon\Contracts\MasterSupervisorRepository;
 use Laravel\Horizon\MasterSupervisor;
 
@@ -272,4 +274,54 @@ test('horizon:alive returns 1 when horizon:ready fails', function () {
     $status = Artisan::call('horizon:alive');
 
     expect($status)->toBe(1);
+});
+
+test('horizon:alive logs a failed connection check at error level', function () {
+    config(['phpredis-sentinel.log.channel' => 'single']);
+    $captured = [];
+    // Closure (not arrow fn): arrow functions capture $captured by value and
+    // the append would be lost.
+    Event::listen(MessageLogged::class, function (MessageLogged $e) use (&$captured) {
+        $captured[] = $e;
+    });
+
+    $manager = Mockery::mock(RedisSentinelManager::class);
+    $manager->allows('resolveConnector')->with('phpredis-sentinel')->andReturns(Mockery::mock(RedisSentinelConnector::class));
+    $manager->allows('resolve')->andThrow(new Exception('Connection failed'));
+    app()->instance(RedisSentinelManager::class, $manager);
+
+    $repository = Mockery::mock(MasterSupervisorRepository::class);
+    $repository->allows('all')->andReturns([]);
+    app()->instance(MasterSupervisorRepository::class, $repository);
+
+    Artisan::call('horizon:alive');
+
+    expect(array_filter($captured, fn (MessageLogged $e) => $e->level === 'error'
+        && str_contains($e->message, 'Connection cannot write')))->not->toBeEmpty();
+});
+
+test('horizon:alive logs a failed sentinel check at error level', function () {
+    config(['phpredis-sentinel.log.channel' => 'single']);
+    $captured = [];
+    // Closure (not arrow fn): arrow functions capture $captured by value and
+    // the append would be lost.
+    Event::listen(MessageLogged::class, function (MessageLogged $e) use (&$captured) {
+        $captured[] = $e;
+    });
+
+    $connector = Mockery::mock(RedisSentinelConnector::class);
+    $connector->allows('createSentinel')->andThrow(new RedisException('Connection refused'));
+
+    $manager = Mockery::mock(RedisSentinelManager::class);
+    $manager->allows('resolveConnector')->with('phpredis-sentinel')->andReturns($connector);
+    app()->instance(RedisSentinelManager::class, $manager);
+
+    $repository = Mockery::mock(MasterSupervisorRepository::class);
+    $repository->allows('all')->andReturns([]);
+    app()->instance(MasterSupervisorRepository::class, $repository);
+
+    Artisan::call('horizon:alive');
+
+    expect(array_filter($captured, fn (MessageLogged $e) => $e->level === 'error'
+        && str_contains($e->message, 'could not get master')))->not->toBeEmpty();
 });
