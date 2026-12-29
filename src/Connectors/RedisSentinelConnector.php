@@ -60,9 +60,9 @@ class RedisSentinelConnector extends PhpRedisConnector
         $this->masterCache = $masterCache;
         $this->config = $config;
 
-        $this->setRetryLimit($this->resolveRetryInt($config->get('phpredis-sentinel.retry.sentinel.attempts'), $this->retryLimit))
-            ->setRetryDelay($this->resolveRetryInt($config->get('phpredis-sentinel.retry.sentinel.delay'), $this->retryDelay))
-            ->setRetryMessages($this->resolveRetryMessages($config->get('phpredis-sentinel.retry.sentinel.messages'), $this->retryMessages));
+        $this->setRetryLimit(SentinelConfig::resolveRetryInt($config->get('phpredis-sentinel.retry.sentinel.attempts'), $this->retryLimit))
+            ->setRetryDelay(SentinelConfig::resolveRetryInt($config->get('phpredis-sentinel.retry.sentinel.delay'), $this->retryDelay))
+            ->setRetryMessages(SentinelConfig::resolveRetryMessages($config->get('phpredis-sentinel.retry.sentinel.messages'), $this->retryMessages));
     }
 
     /**
@@ -79,7 +79,7 @@ class RedisSentinelConnector extends PhpRedisConnector
         $config['read_commands'] = Arr::get($config, 'read_commands')
             ?? $this->config->get('phpredis-sentinel.read_commands', []);
 
-        $connectionConfig = $this->mergeConnectionOptions($config, $options);
+        $connectionConfig = SentinelConfig::mergeConnectionOptions($config, $options);
         $connector = fn ($refresh = false) => $this->createClient($connectionConfig, $refresh);
 
         $readConnector = null;
@@ -88,17 +88,17 @@ class RedisSentinelConnector extends PhpRedisConnector
         }
 
         return (new RedisSentinelConnection($connector(), $connector, $config, $readConnector))
-            ->setRetryLimit($this->resolveRetryInt(
+            ->setRetryLimit(SentinelConfig::resolveRetryInt(
                 Arr::get($config, 'retry.redis.attempts'),
-                $this->resolveRetryInt($this->config->get('phpredis-sentinel.retry.redis.attempts'), $this->retryLimit)
+                SentinelConfig::resolveRetryInt($this->config->get('phpredis-sentinel.retry.redis.attempts'), $this->retryLimit)
             ))
-            ->setRetryDelay($this->resolveRetryInt(
+            ->setRetryDelay(SentinelConfig::resolveRetryInt(
                 Arr::get($config, 'retry.redis.delay'),
-                $this->resolveRetryInt($this->config->get('phpredis-sentinel.retry.redis.delay'), $this->retryDelay)
+                SentinelConfig::resolveRetryInt($this->config->get('phpredis-sentinel.retry.redis.delay'), $this->retryDelay)
             ))
-            ->setRetryMessages($this->resolveRetryMessages(
+            ->setRetryMessages(SentinelConfig::resolveRetryMessages(
                 Arr::get($config, 'retry.redis.messages'),
-                $this->resolveRetryMessages($this->config->get('phpredis-sentinel.retry.redis.messages'), $this->retryMessages)
+                SentinelConfig::resolveRetryMessages($this->config->get('phpredis-sentinel.retry.redis.messages'), $this->retryMessages)
             ));
     }
 
@@ -122,13 +122,13 @@ class RedisSentinelConnector extends PhpRedisConnector
             throw new RedisException(sprintf('No sentinel config'));
         }
 
-        $service = static::serviceFromConfig($config);
+        $service = SentinelConfig::serviceFromConfig($config);
 
         if (empty($service)) {
             throw new ConfigurationException(sprintf("No service name has been specified for the Redis Sentinel connection '%s'.", $name));
         }
 
-        $key = $this->getNodeCacheKey($config);
+        $key = SentinelConfig::getNodeCacheKey($config);
 
         $this->guardSentinelResolution($key);
 
@@ -219,17 +219,17 @@ class RedisSentinelConnector extends PhpRedisConnector
      */
     protected function getMasterAddress(array $config, bool $refresh = false): array
     {
-        $service = static::serviceFromConfig($config);
+        $service = SentinelConfig::serviceFromConfig($config);
 
         if ($refresh) {
-            $this->masterCache->forgetMaster($this->getNodeCacheKey($config));
+            $this->masterCache->forgetMaster(SentinelConfig::getNodeCacheKey($config));
         }
 
-        if ($master = $this->masterCache->get($this->getNodeCacheKey($config))) {
+        if ($master = $this->masterCache->get(SentinelConfig::getNodeCacheKey($config))) {
             return $master;
         }
 
-        $key = $this->getNodeCacheKey($config);
+        $key = SentinelConfig::getNodeCacheKey($config);
 
         $this->guardSentinelResolution($key);
 
@@ -256,27 +256,9 @@ class RedisSentinelConnector extends PhpRedisConnector
             onMaxFail: $this->onSentinelMaxFail($service, 'getMasterAddress')
         );
 
-        $this->masterCache->set($this->getNodeCacheKey($config), $ip, $port);
+        $this->masterCache->set(SentinelConfig::getNodeCacheKey($config), $ip, $port);
 
         return ['ip' => $ip, 'port' => $port];
-    }
-
-    /**
-     * Sentinel only ever reports master-link-status ok|err: an errored link means the
-     * replica is disconnected from its master (typical right after a failover or while
-     * links re-establish) and would serve stale reads. Public static so the chaos
-     * suite's convergence barrier waits for exactly the replicas this connector accepts.
-     *
-     * @param  array<string, mixed>  $replica
-     */
-    public static function isHealthyReplica(array $replica): bool
-    {
-        $flags = $replica['flags'] ?? $replica['role-reported'] ?? '';
-
-        return ! str_contains($flags, 's_down')
-            && ! str_contains($flags, 'o_down')
-            && ! str_contains($flags, 'disconnected')
-            && ($replica['master-link-status'] ?? 'ok') === 'ok';
     }
 
     /**
@@ -289,16 +271,16 @@ class RedisSentinelConnector extends PhpRedisConnector
      */
     protected function getReplicaAddress(array $config, bool $refresh = false): array
     {
-        $service = static::serviceFromConfig($config);
+        $service = SentinelConfig::serviceFromConfig($config);
 
         if ($refresh) {
-            $this->masterCache->forgetReplicas($this->getNodeCacheKey($config));
+            $this->masterCache->forgetReplicas(SentinelConfig::getNodeCacheKey($config));
         }
 
-        $replicas = $this->masterCache->getReplicas($this->getNodeCacheKey($config));
+        $replicas = $this->masterCache->getReplicas(SentinelConfig::getNodeCacheKey($config));
 
         if (empty($replicas)) {
-            $key = $this->getNodeCacheKey($config);
+            $key = SentinelConfig::getNodeCacheKey($config);
 
             $this->guardSentinelResolution($key);
 
@@ -328,7 +310,7 @@ class RedisSentinelConnector extends PhpRedisConnector
             );
 
             // Filter healthy replicas
-            $replicas = array_values(array_filter($slaves, self::isHealthyReplica(...)));
+            $replicas = array_values(array_filter($slaves, SentinelConfig::isHealthyReplica(...)));
 
             if (empty($replicas)) {
                 $this->log('No healthy replica, reads fall back to the master', ['service' => $service, 'replicas' => $slaves], 'warning');
@@ -337,7 +319,7 @@ class RedisSentinelConnector extends PhpRedisConnector
                 return $this->getMasterAddress($config, $refresh);
             }
 
-            $this->masterCache->setReplicas($this->getNodeCacheKey($config), $replicas);
+            $this->masterCache->setReplicas(SentinelConfig::getNodeCacheKey($config), $replicas);
         }
 
         $replica = $replicas[random_int(0, count($replicas) - 1)];
@@ -362,8 +344,8 @@ class RedisSentinelConnector extends PhpRedisConnector
      */
     protected function connectToSentinel(array $config): RedisSentinel
     {
-        $sentinels = $this->getSentinels($config);
-        $ssl = $this->resolveSentinelSsl($config);
+        $sentinels = SentinelConfig::getSentinels($config);
+        $ssl = SentinelConfig::resolveSentinelSsl($config);
 
         if ($ssl !== null && ! $this->needParamsAsArray()) {
             throw new ConfigurationException(sprintf(
@@ -375,8 +357,8 @@ class RedisSentinelConnector extends PhpRedisConnector
         $lastException = null;
 
         foreach ($sentinels as $sentinel) {
-            $host = $this->normalizeHost($sentinel['host'] ?? '');
-            $port = $this->normalizePort($sentinel['port'] ?? null);
+            $host = SentinelConfig::normalizeHost($sentinel['host'] ?? '');
+            $port = SentinelConfig::normalizePort($sentinel['port'] ?? null);
 
             // Skip invalid hosts
             if ($host === null) {
@@ -490,120 +472,6 @@ class RedisSentinelConnector extends PhpRedisConnector
     }
 
     /**
-     * Namespace the node cache key by service name and Sentinel endpoints so two
-     * connections pointing at different clusters sharing a service name never
-     * exchange cached addresses.
-     *
-     * @param  array<string, mixed>  $config
-     */
-    public function getNodeCacheKey(array $config): string
-    {
-        $service = static::serviceFromConfig($config) ?? '';
-
-        $endpoints = [];
-
-        foreach ($this->getSentinels($config) as $sentinel) {
-            $host = $this->normalizeHost($sentinel['host'] ?? '');
-            $port = $this->normalizePort($sentinel['port'] ?? null);
-
-            if ($host === null || $port === null) {
-                continue;
-            }
-
-            $endpoints[] = $host.':'.$port;
-        }
-
-        sort($endpoints);
-
-        return $service.'-'.hash('xxh128', implode(',', $endpoints));
-    }
-
-    /**
-     * @param  array<string, mixed>  $config
-     */
-    /**
-     * Single source of truth for the monitored master name. Nested
-     * `sentinel.service` wins over the connection-level `service` key; both
-     * readers in this package (connector, liveness probe) must route through
-     * this resolver so the schema contract cannot drift again (see 1.9.0).
-     *
-     * @param  array<string, mixed>  $config
-     */
-    public static function serviceFromConfig(array $config): ?string
-    {
-        return $config['sentinel']['service'] ?? $config['service'] ?? null;
-    }
-
-    /**
-     * phpredis applies each top-level key of the RedisSentinel "ssl" option
-     * under the "ssl" stream context section and switches the connection to
-     * TLS; the Laravel-style wrappers are unwrapped so both documented forms
-     * behave identically on the data plane and the Sentinel plane.
-     *
-     * @param  array<string, mixed>  $config
-     * @return array<string, mixed>|null
-     */
-    protected function resolveSentinelSsl(array $config): ?array
-    {
-        $ssl = $config['sentinel']['ssl'] ?? null;
-
-        if ($ssl === null) {
-            return null;
-        }
-
-        if (! is_array($ssl)) {
-            throw new ConfigurationException('The sentinel.ssl option must be an array of SSL stream context options.');
-        }
-
-        if (isset($ssl['stream']) && is_array($ssl['stream'])) {
-            return $ssl['stream'];
-        }
-
-        if (isset($ssl['ssl']) && is_array($ssl['ssl'])) {
-            return $ssl['ssl'];
-        }
-
-        return $ssl;
-    }
-
-    /**
-     * Resolve the configured Sentinel endpoints across all documented config
-     * shapes (sentinels list, sentinel.sentinels, single sentinel host).
-     * Public static so diagnostic readers (sentinel:status --watch) cannot
-     * drift from the shapes the connector accepts.
-     *
-     * @param  array<string, mixed>  $config
-     * @return array<int, array<string, int|string>>
-     */
-    public static function getSentinels(array $config): array
-    {
-        $sentinels = $config['sentinels'] ?? $config['sentinel']['sentinels'] ?? null;
-
-        if ($sentinels) {
-            if (! is_array($sentinels)) {
-                throw new ConfigurationException('The sentinels option must be an array of host/port pairs.');
-            }
-
-            foreach ($sentinels as $sentinel) {
-                if (! is_array($sentinel)) {
-                    throw new ConfigurationException(
-                        'Each configured sentinel must be a host/port pair, '.get_debug_type($sentinel).' given.'
-                    );
-                }
-            }
-
-            return $sentinels;
-        }
-
-        return [
-            [
-                'host' => $config['sentinel']['host'] ?? $config['host'] ?? '',
-                'port' => $config['sentinel']['port'] ?? $config['port'] ?? 26379,
-            ],
-        ];
-    }
-
-    /**
      * phpredis >= 6 accepts the option-hash constructor; older versions only
      * accept positional arguments, so the call is triaged by runtime version.
      *
@@ -614,54 +482,6 @@ class RedisSentinelConnector extends PhpRedisConnector
         return $this->needParamsAsArray()
             ? new RedisSentinel($options)
             : new RedisSentinel(...array_values($options));
-    }
-
-    /**
-     * @param  array<string, mixed>  $config
-     * @param  array<string, mixed>  $options
-     * @return array<string, mixed>
-     */
-    protected function mergeConnectionOptions(array $config, array $options): array
-    {
-        $configOptions = Arr::get($config, 'options', []);
-
-        if (isset($config['prefix'])) {
-            $configOptions['prefix'] = $config['prefix'];
-        }
-
-        $config['options'] = array_merge($options, $configOptions);
-
-        return $config;
-    }
-
-    /**
-     * Resolve an integer retry setting, falling back when the configured value is
-     * null (explicit) or otherwise not a usable non-negative integer, instead of
-     * casting null/bool to 0. Numeric strings are accepted so env()-wrapped
-     * published configs keep working.
-     */
-    private function resolveRetryInt(mixed $value, int $default): int
-    {
-        $int = filter_var($value, FILTER_VALIDATE_INT);
-
-        return $int !== false && $int >= 0 ? $int : $default;
-    }
-
-    /**
-     * Resolve a retry message list, falling back when the configured value is
-     * null or not an array. An explicit empty array stays valid: it means
-     * "never retry on message match".
-     *
-     * @param  array<int, string>  $default
-     * @return array<int, string>
-     */
-    private function resolveRetryMessages(mixed $value, array $default): array
-    {
-        if ($value === null || ! is_array($value)) {
-            return $default;
-        }
-
-        return array_values(array_filter($value, 'is_string'));
     }
 
     private function needParamsAsArray(): bool
@@ -724,53 +544,18 @@ class RedisSentinelConnector extends PhpRedisConnector
     }
 
     /**
-     * Normalize and validate a host value.
-     *
-     * @return string|null Returns null if the host is invalid
+     * @deprecated Use SentinelConfig::serviceFromConfig() instead. Removed in the next major.
      */
-    protected function normalizeHost(mixed $host): ?string
+    public static function serviceFromConfig(array $config): ?string
     {
-        $host = trim((string) $host);
-
-        if ($host === '') {
-            return null;
-        }
-
-        // Docker container and service names legally contain underscores, which
-        // FILTER_FLAG_HOSTNAME rejects; accept them as a relaxed hostname form
-        if (str_contains($host, '_')) {
-            return preg_match('/^[A-Za-z0-9_][A-Za-z0-9._-]*[A-Za-z0-9_]$/', $host) === 1 ? $host : null;
-        }
-
-        if (filter_var($host, FILTER_VALIDATE_IP) !== false
-            || filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false
-        ) {
-            return $host;
-        }
-
-        return null;
+        return SentinelConfig::serviceFromConfig($config);
     }
 
     /**
-     * Normalize and validate a port value.
-     *
-     * @return int|null Returns null if the port is invalid
+     * @deprecated Use SentinelConfig::getSentinels() instead. Removed in the next major.
      */
-    protected function normalizePort(mixed $port, int $default = 26379): ?int
+    public static function getSentinels(array $config): array
     {
-        // Use default if null
-        if ($port === null) {
-            return $default;
-        }
-
-        // Cast to int
-        $port = is_int($port) ? $port : (int) $port;
-
-        // Validate range
-        if ($port < 1 || $port > 65535) {
-            return null;
-        }
-
-        return $port;
+        return SentinelConfig::getSentinels($config);
     }
 }

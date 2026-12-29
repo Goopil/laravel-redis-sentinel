@@ -3,6 +3,7 @@
 namespace Goopil\LaravelRedisSentinel\Commands;
 
 use Goopil\LaravelRedisSentinel\Connectors\RedisSentinelConnector;
+use Goopil\LaravelRedisSentinel\Connectors\SentinelConfig;
 use Goopil\LaravelRedisSentinel\RedisSentinelManager;
 use Illuminate\Console\Command;
 use Redis;
@@ -141,7 +142,7 @@ class SentinelStatus extends Command
     private function inspect(RedisSentinelManager $manager, string $name): array
     {
         $config = (array) config('database.redis.'.$name);
-        $service = RedisSentinelConnector::serviceFromConfig($config);
+        $service = SentinelConfig::serviceFromConfig($config);
 
         /** @var RedisSentinelConnector $connector */
         $connector = $manager->resolveConnector($name);
@@ -225,7 +226,7 @@ class SentinelStatus extends Command
         // Same shape resolution the connector uses, so --watch accepts every
         // documented sentinels form (list, sentinel.sentinels, single host)
         try {
-            $candidates = RedisSentinelConnector::getSentinels($config);
+            $candidates = SentinelConfig::getSentinels($config);
         } catch (Throwable $exception) {
             $this->error($exception->getMessage());
 
