@@ -103,6 +103,25 @@ class SentinelStatus extends Command
     }
 
     /**
+     * Arguments for the watch client's connect(): a TLS Sentinel connects with the
+     * tls:// scheme and a stream context built from sentinel.ssl (same resolver the
+     * connector uses); a plaintext Sentinel connects bare.
+     *
+     * @param  array<string, mixed>  $config
+     * @return array<int, mixed>
+     */
+    public static function connectArguments(array $config, string $host, int $port): array
+    {
+        $ssl = RedisSentinelConnector::resolveSentinelSsl($config);
+
+        if ($ssl === null) {
+            return [$host, $port, 3.0, null, 0, 0, null];
+        }
+
+        return ['tls://'.$host, $port, 3.0, null, 0, 0, ['stream' => $ssl]];
+    }
+
+    /**
      * @return list<string>
      */
     private function sentinelConnectionNames(): array
@@ -134,8 +153,7 @@ class SentinelStatus extends Command
      * Inspect a connection through the same resolution path the runtime uses
      * (connector retry/breaker/TLS handling included) — what you see here is
      * what the application sees.
-     */
-    /**
+     *
      * @return array<string, mixed>
      */
     private function inspect(RedisSentinelManager $manager, string $name): array
@@ -216,12 +234,6 @@ class SentinelStatus extends Command
      */
     private function watch(array $config): int
     {
-        if (isset($config['sentinel']['ssl'])) {
-            $this->error('--watch does not support TLS sentinels.');
-
-            return 1;
-        }
-
         // Same shape resolution the connector uses, so --watch accepts every
         // documented sentinels form (list, sentinel.sentinels, single host)
         try {
@@ -252,9 +264,19 @@ class SentinelStatus extends Command
             return 1;
         }
 
+        // Same contract as getSentinels: a bad sentinel.ssl is a configuration
+        // error, reported inline — never a plaintext fallback connection.
+        try {
+            $args = self::connectArguments($config, $host, $port);
+        } catch (Throwable $exception) {
+            $this->error($exception->getMessage());
+
+            return 1;
+        }
+
         try {
             $redis = new Redis;
-            $connected = $redis->connect($host, $port, 3.0);
+            $connected = $redis->connect(...$args);
 
             // @codeCoverageIgnoreStart
             // Defensive: phpredis 5.x returns false instead of throwing.
@@ -277,7 +299,7 @@ class SentinelStatus extends Command
             $redis->auth($password);
         }
 
-        $this->info(sprintf('Watching sentinel events on %s:%d (Ctrl+C to stop).', $host, $port));
+        $this->info(sprintf('Watching sentinel events on %s:%d (Ctrl+C to stop).', $args[0], $port));
 
         $redis->subscribe(self::EVENT_CHANNELS, function (Redis $redis, string $channel, string $message): void {
             $this->line(self::formatEvent($channel, $message));

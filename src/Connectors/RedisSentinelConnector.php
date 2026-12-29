@@ -196,6 +196,11 @@ class RedisSentinelConnector extends PhpRedisConnector
 
         return array_merge(
             Arr::get($config, 'options', []),
+            // Deliberately excluded: max_retries/backoff_* — this package owns the retry path.
+            Arr::only($config, [
+                'username', 'persistent_id', 'name', 'scan',
+                'serializer', 'compression', 'compression_level', 'tcp_keepalive',
+            ]),
             [
                 'host' => $ip,
                 'port' => $port,
@@ -543,7 +548,7 @@ class RedisSentinelConnector extends PhpRedisConnector
      * @param  array<string, mixed>  $config
      * @return array<string, mixed>|null
      */
-    protected function resolveSentinelSsl(array $config): ?array
+    public static function resolveSentinelSsl(array $config): ?array
     {
         $ssl = $config['sentinel']['ssl'] ?? null;
 
@@ -653,7 +658,7 @@ class RedisSentinelConnector extends PhpRedisConnector
      * "never retry on message match".
      *
      * @param  array<int, string>  $default
-     * @return array<int, string>
+     * @return array<int, mixed>
      */
     private function resolveRetryMessages(mixed $value, array $default): array
     {
@@ -661,7 +666,7 @@ class RedisSentinelConnector extends PhpRedisConnector
             return $default;
         }
 
-        return array_values(array_filter($value, 'is_string'));
+        return array_values($value);
     }
 
     private function needParamsAsArray(): bool

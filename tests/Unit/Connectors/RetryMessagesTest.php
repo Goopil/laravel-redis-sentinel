@@ -115,3 +115,28 @@ test('a sentinel that fails ping is retried and the failure carries a cause', fu
 
     Event::assertDispatchedTimes(RedisSentinelMasterFailed::class, 2);
 });
+
+test('non-string retry message entries are filtered out', function () {
+    config(['phpredis-sentinel.retry.redis.messages' => ['valid', 42, null]]);
+
+    $connector = new class(app(NodeAddressCache::class), app('config')) extends RedisSentinelConnector
+    {
+        protected function getMasterAddress(array $config, bool $refresh = false): array
+        {
+            return ['ip' => '127.0.0.1', 'port' => 6379];
+        }
+
+        protected function createClient(array $config, bool $refresh = false, bool $readOnly = false): Redis
+        {
+            return Mockery::mock(Redis::class);
+        }
+    };
+
+    $connection = $connector->connect([
+        'sentinel' => ['service' => 'master', 'host' => '127.0.0.1'],
+    ], []);
+
+    $messages = (new ReflectionProperty($connection, 'retryMessages'))->getValue($connection);
+
+    expect($messages)->toBe(['valid']);
+});

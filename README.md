@@ -240,6 +240,8 @@ Per-connection settings in `config/database.php`:
 | `sentinel.read_timeout` | `60` | Sentinel node read timeout (seconds) |
 | `retry.redis.attempts` / `delay` / `messages` | package defaults | Per-connection retry override |
 | `read_commands` | `[]` | Additional commands routed to replicas when splitting is enabled; overrides the package-wide `read_commands` value (see [Replica-Safe Commands](#replica-safe-commands)) |
+| `username` | — | Redis 6+ ACL user for the data nodes; combined with `password` for `AUTH [user, pass]` |
+| `serializer`, `compression`, `compression_level`, `name`, `scan`, `tcp_keepalive`, `persistent_id` | — | Standard Laravel PhpRedis client options, passed through to the data connections (`max_retries`/`backoff_*` are ignored: the package owns the retry path) |
 | `options.prefix` | — | phpredis key prefix |
 | `sentinel.ssl` | `null` | SSL stream context options for the Sentinel connections — requires phpredis >= 6.0 (see [TLS](#tls)) |
 | `options.scheme` | — | Data connection scheme passed to phpredis (`tls`, `unix`, ...) |
@@ -425,10 +427,11 @@ replica-safe and can be routed to replicas:
 
 - **Strings**: `get`, `mget`, `strlen`, `getrange`, `getbit`, `bitcount`, `bitpos`
 - **Hashes**: `hget`, `hgetall`, `hmget`, `hkeys`, `hvals`, `hexists`, `hlen`, `hstrlen`, `hscan`
-- **Lists**: `lindex`, `llen`, `lrange`
+- **Lists**: `lindex`, `llen`, `lrange`, `lpos`
 - **Sets**: `scard`, `sismember`, `smismember`, `smembers`, `srandmember`, `sscan`
 - **Sorted Sets**: `zcard`, `zcount`, `zlexcount`, `zrange`, `zrank`, `zrevrange`, `zrevrank`, `zscore`, `zscan`, `zrangebyscore`, `zrevrangebyscore`, `zrangebylex`, `zrevrangebylex`
-- **Keys**: `exists`, `scan`, `type`, `ttl`, `pttl`, `object`
+- **Keys**: `exists`, `scan`, `type`, `ttl`, `pttl`, `object`, `time`, `dbsize`
+- **Geospatial**: `geohash`, `geopos`, `geodist`, `geosearch`, `georadius_ro`, `georadiusbymember_ro`
 
 You can extend this allowlist per connection with the `read_commands` option:
 
@@ -787,7 +790,8 @@ It prints the resolved master (address, flags, quorum, down-after, failover-time
 least one Sentinel is unreachable or the configuration has no service name — usable as a quick CI/deploy gate.
 
 `--watch` streams Sentinel pub/sub events (`+switch-master`, `+failover-end`, `+sdown`, `+odown`, `+convert-to-slave`,
-`+promoted-slave`) for a single connection and blocks until interrupted (Ctrl+C); it does not support TLS Sentinels.
+`+promoted-slave`) for a single connection and blocks until interrupted (Ctrl+C); the Sentinel connection uses TLS when
+`sentinel.ssl` is configured (same TLS resolution as the connector).
 
 ```bash
 php artisan sentinel:status --watch --connection=default
