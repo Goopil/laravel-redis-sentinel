@@ -405,3 +405,13 @@ test('getSentinels rejects sentinels entries that are not host/port pairs', func
         ],
     ]);
 })->throws(ConfigurationException::class, 'Each configured sentinel must be a host/port pair, string given.');
+
+test('deprecated delegates still resolve config through SentinelConfig', function () {
+    $config = ['sentinel' => ['service' => 'master', 'sentinels' => [['host' => '127.0.0.1', 'port' => 26379]]]];
+
+    expect(RedisSentinelConnector::serviceFromConfig($config))
+        ->toBe(SentinelConfig::serviceFromConfig($config))
+        ->toBe('master')
+        ->and(RedisSentinelConnector::getSentinels($config))
+        ->toBe(SentinelConfig::getSentinels($config));
+});
