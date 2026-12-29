@@ -259,16 +259,7 @@ class SentinelStatus extends Command
         // error, reported inline — never a plaintext fallback connection.
         try {
             $args = self::connectArguments($config, $endpoint['host'], $endpoint['port']);
-
-            $redis = new Redis;
-            $connected = $redis->connect(...$args);
-
-            // @codeCoverageIgnoreStart
-            // Defensive: phpredis 5.x returns false instead of throwing.
-            if ($connected === false) {
-                throw new RedisException(sprintf('Could not connect to sentinel %s:%d', $endpoint['host'], $endpoint['port']));
-            }
-            // @codeCoverageIgnoreEnd
+            $redis = $this->connectWatchClient($endpoint, $args);
         } catch (Throwable $exception) {
             $this->error($exception->getMessage());
 
@@ -335,5 +326,33 @@ class SentinelStatus extends Command
         }
 
         return ['host' => $host, 'port' => $port];
+    }
+
+    /**
+     * Connect the --watch pub/sub client, wrapping transport failures with the
+     * sentinel endpoint context the command reports inline (same contract as
+     * getSentinels — never a plaintext fallback connection).
+     *
+     * @param  array{host: string, port: int}  $endpoint
+     * @param  array<int, mixed>  $args
+     */
+    private function connectWatchClient(array $endpoint, array $args): Redis
+    {
+        $redis = new Redis;
+
+        try {
+            $connected = $redis->connect(...$args);
+        } catch (RedisException $exception) {
+            throw new RedisException(sprintf('Could not connect to sentinel %s:%d: %s', $endpoint['host'], $endpoint['port'], $exception->getMessage()));
+        }
+
+        // @codeCoverageIgnoreStart
+        // Defensive: phpredis 5.x returns false instead of throwing.
+        if ($connected === false) {
+            throw new RedisException(sprintf('Could not connect to sentinel %s:%d: connection refused', $endpoint['host'], $endpoint['port']));
+        }
+        // @codeCoverageIgnoreEnd
+
+        return $redis;
     }
 }

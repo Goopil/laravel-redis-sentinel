@@ -56,8 +56,8 @@ test('resolveRetryMessages keeps an explicit empty array as "never retry on mess
     expect(SentinelConfig::resolveRetryMessages([], ['fallback']))->toBe([]);
 });
 
-test('resolveRetryMessages drops non-string entries and reindexes', function () {
-    expect(SentinelConfig::resolveRetryMessages(['a', 1, null, 'b'], ['fallback']))->toBe(['a', 'b']);
+test('resolveRetryMessages keeps entries as-is; Retryable::setRetryMessages filters non-strings', function () {
+    expect(SentinelConfig::resolveRetryMessages(['a', 1, null, 'b'], ['fallback']))->toBe(['a', 1, null, 'b']);
 });
 
 test('getNodeCacheKey is stable, service-scoped and endpoint-order-insensitive', function () {
