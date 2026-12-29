@@ -427,10 +427,11 @@ replica-safe and can be routed to replicas:
 
 - **Strings**: `get`, `mget`, `strlen`, `getrange`, `getbit`, `bitcount`, `bitpos`
 - **Hashes**: `hget`, `hgetall`, `hmget`, `hkeys`, `hvals`, `hexists`, `hlen`, `hstrlen`, `hscan`
-- **Lists**: `lindex`, `llen`, `lrange`
+- **Lists**: `lindex`, `llen`, `lrange`, `lpos`
 - **Sets**: `scard`, `sismember`, `smismember`, `smembers`, `srandmember`, `sscan`
 - **Sorted Sets**: `zcard`, `zcount`, `zlexcount`, `zrange`, `zrank`, `zrevrange`, `zrevrank`, `zscore`, `zscan`, `zrangebyscore`, `zrevrangebyscore`, `zrangebylex`, `zrevrangebylex`
-- **Keys**: `exists`, `scan`, `type`, `ttl`, `pttl`, `object`
+- **Keys**: `exists`, `scan`, `type`, `ttl`, `pttl`, `object`, `time`, `dbsize`
+- **Geospatial**: `geohash`, `geopos`, `geodist`, `geosearch`, `georadius_ro`, `georadiusbymember_ro`
 
 You can extend this allowlist per connection with the `read_commands` option:
 
