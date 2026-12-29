@@ -240,6 +240,8 @@ Per-connection settings in `config/database.php`:
 | `sentinel.read_timeout` | `60` | Sentinel node read timeout (seconds) |
 | `retry.redis.attempts` / `delay` / `messages` | package defaults | Per-connection retry override |
 | `read_commands` | `[]` | Additional commands routed to replicas when splitting is enabled; overrides the package-wide `read_commands` value (see [Replica-Safe Commands](#replica-safe-commands)) |
+| `username` | — | Redis 6+ ACL user for the data nodes; combined with `password` for `AUTH [user, pass]` |
+| `serializer`, `compression`, `compression_level`, `name`, `scan`, `tcp_keepalive`, `persistent_id` | — | Standard Laravel PhpRedis client options, passed through to the data connections (`max_retries`/`backoff_*` are ignored: the package owns the retry path) |
 | `options.prefix` | — | phpredis key prefix |
 | `sentinel.ssl` | `null` | SSL stream context options for the Sentinel connections — requires phpredis >= 6.0 (see [TLS](#tls)) |
 | `options.scheme` | — | Data connection scheme passed to phpredis (`tls`, `unix`, ...) |
