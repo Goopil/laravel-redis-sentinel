@@ -67,6 +67,10 @@ trait RoutesCommands
     /**
      * Run one attempt of the command on the client the routing picks.
      *
+     * @param  \Redis|null  $usedClient  Receives the client the command actually ran on.
+     *
+     * @param-out \Redis $usedClient
+     *
      * @throws Throwable
      */
     private function executeWithClientSwap(callable $callback, string $name, ?\Redis &$usedClient): mixed

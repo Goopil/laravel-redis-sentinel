@@ -9,6 +9,8 @@ use Goopil\LaravelRedisSentinel\Concerns\RoutesCommands;
 use Goopil\LaravelRedisSentinel\Context\ConnectionContext;
 use Illuminate\Redis\Connections\PhpRedisConnection;
 use Illuminate\Support\Facades\Redis;
+use RedisException;
+use Throwable;
 
 /**
  * The connection to Redis after connecting through a Sentinel using the PhpRedis extension.

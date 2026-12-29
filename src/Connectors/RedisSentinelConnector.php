@@ -545,6 +545,8 @@ class RedisSentinelConnector extends PhpRedisConnector
 
     /**
      * @deprecated Use SentinelConfig::serviceFromConfig() instead. Removed in the next major.
+     *
+     * @param  array<string, mixed>  $config
      */
     public static function serviceFromConfig(array $config): ?string
     {
@@ -553,6 +555,9 @@ class RedisSentinelConnector extends PhpRedisConnector
 
     /**
      * @deprecated Use SentinelConfig::getSentinels() instead. Removed in the next major.
+     *
+     * @param  array<string, mixed>  $config
+     * @return array<int, array<string, int|string>>
      */
     public static function getSentinels(array $config): array
     {
