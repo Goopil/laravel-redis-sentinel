@@ -548,7 +548,7 @@ class RedisSentinelConnector extends PhpRedisConnector
      * @param  array<string, mixed>  $config
      * @return array<string, mixed>|null
      */
-    protected function resolveSentinelSsl(array $config): ?array
+    public static function resolveSentinelSsl(array $config): ?array
     {
         $ssl = $config['sentinel']['ssl'] ?? null;
 

@@ -1,6 +1,7 @@
 <?php
 
 use Goopil\LaravelRedisSentinel\Commands\SentinelStatus;
+use Goopil\LaravelRedisSentinel\Exceptions\ConfigurationException;
 use Illuminate\Support\Facades\Artisan;
 
 test('sentinel:status prints the topology of a live connection', function () {
@@ -129,17 +130,6 @@ test('sentinel:status --watch refuses to guess between multiple connections', fu
         ->and($output)->toContain('Pass exactly one --connection');
 });
 
-test('sentinel:status --watch refuses TLS sentinels', function () {
-    $status = Artisan::call('sentinel:status', [
-        '--connection' => ['phpredis-sentinel-tls'],
-        '--watch' => true,
-    ]);
-    $output = Artisan::output();
-
-    expect($status)->toBe(1)
-        ->and($output)->toContain('--watch does not support TLS sentinels');
-});
-
 test('sentinel:status --watch reports unreachable sentinels', function () {
     config([
         'database.redis.phpredis-sentinel' => [
@@ -216,3 +206,25 @@ test('sentinel:status --watch rejects a malformed sentinels option', function ()
     expect($status)->toBe(1)
         ->and($output)->toContain('The sentinels option must be an array of host/port pairs.');
 });
+
+test('--watch connects over TLS when sentinel.ssl is configured', function () {
+    $args = SentinelStatus::connectArguments(
+        ['sentinel' => ['host' => '10.0.0.1', 'port' => 26379, 'ssl' => ['stream' => ['cafile' => '/tmp/ca.crt']]]],
+        '10.0.0.1',
+        26379,
+    );
+
+    expect($args[0])->toBe('tls://10.0.0.1')
+        ->and($args[6])->toBe(['stream' => ['cafile' => '/tmp/ca.crt']]);
+});
+
+test('--watch stays plaintext without sentinel.ssl', function () {
+    $args = SentinelStatus::connectArguments(['sentinel' => ['host' => '10.0.0.1']], '10.0.0.1', 26379);
+
+    expect($args[0])->toBe('10.0.0.1')
+        ->and($args[6])->toBeNull();
+});
+
+test('--watch rejects a non-array sentinel.ssl', function () {
+    SentinelStatus::connectArguments(['sentinel' => ['host' => '10.0.0.1', 'ssl' => 'yes']], '10.0.0.1', 26379);
+})->throws(ConfigurationException::class, 'must be an array');

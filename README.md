@@ -790,7 +790,8 @@ It prints the resolved master (address, flags, quorum, down-after, failover-time
 least one Sentinel is unreachable or the configuration has no service name — usable as a quick CI/deploy gate.
 
 `--watch` streams Sentinel pub/sub events (`+switch-master`, `+failover-end`, `+sdown`, `+odown`, `+convert-to-slave`,
-`+promoted-slave`) for a single connection and blocks until interrupted (Ctrl+C); it does not support TLS Sentinels.
+`+promoted-slave`) for a single connection and blocks until interrupted (Ctrl+C); the Sentinel connection uses TLS when
+`sentinel.ssl` is configured (same TLS resolution as the connector).
 
 ```bash
 php artisan sentinel:status --watch --connection=default
