@@ -87,6 +87,10 @@ Releases are automated via `semantic-release` (runs on `main` after the Tests wo
 - Branch `dev-*` triggers CI but does not release
 - The Release job must run Node >= 26.13 (`semantic-release` 26 requirement) — pinning Node 24 fails every release run before publishing
 
+## Dist export (.gitattributes)
+
+Dist archives (Packagist zip/tar) ship only `src/`, `config/`, `composer.json` and `LICENSE` — everything else needs an `export-ignore` entry. When adding a root-level file or directory, add it to `.gitattributes` or it ends up in user installs; matching is case-sensitive (`README.md`, not `readme.md`). Verify what an export contains with `git archive --format=tar HEAD | tar -t`.
+
 ## Style
 
 - Pint with `laravel` preset (PSR-12)

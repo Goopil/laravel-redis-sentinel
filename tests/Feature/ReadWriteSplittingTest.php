@@ -75,6 +75,15 @@ function readOnlyCommandDataset(): array
         'pttl' => ['pttl', ['foo'], 1000],
         'ttl' => ['ttl', ['foo'], 60],
         'object' => ['object', ['encoding', 'foo'], 'raw'],
+        'geohash' => ['geohash', ['foo', 'bar'], ['u09']],
+        'geopos' => ['geopos', ['foo', 'bar'], [[2.0, 3.0]]],
+        'geodist' => ['geodist', ['foo', 'bar', 'baz'], 12.5],
+        'geosearch' => ['geosearch', ['foo', ['1.0', '2.0'], ['type' => 'circle', 'radius' => 1], 'm', []], ['bar']],
+        'georadius_ro' => ['georadius_ro', ['foo', 1, 2, 3, 'm'], ['bar']],
+        'georadiusbymember_ro' => ['georadiusbymember_ro', ['foo', 'bar', 3, 'm'], ['bar']],
+        'lpos' => ['lpos', ['foo', 'bar'], 2],
+        'time' => ['time', [], [1700000000, 1]],
+        'dbsize' => ['dbsize', [], 42],
     ];
 }
 

@@ -101,7 +101,7 @@ class HorizonWorkerLiveness extends Command
                 'service' => $service,
                 'client' => $client,
                 'exception' => $exception,
-            ]);
+            ], 'error');
 
             return 1;
         }
@@ -120,7 +120,7 @@ class HorizonWorkerLiveness extends Command
             $this->log('Connection cannot write', [
                 'connection' => $connectionName,
                 'exception' => $exception,
-            ]);
+            ], 'error');
 
             return 1;
         }

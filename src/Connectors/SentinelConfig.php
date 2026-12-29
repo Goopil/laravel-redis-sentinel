@@ -165,7 +165,7 @@ class SentinelConfig
      * "never retry on message match".
      *
      * @param  array<int, string>  $default
-     * @return array<int, string>
+     * @return array<int, mixed>
      */
     public static function resolveRetryMessages(mixed $value, array $default): array
     {
@@ -173,7 +173,7 @@ class SentinelConfig
             return $default;
         }
 
-        return array_values(array_filter($value, 'is_string'));
+        return array_values($value);
     }
 
     /**

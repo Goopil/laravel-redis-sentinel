@@ -196,6 +196,11 @@ class RedisSentinelConnector extends PhpRedisConnector
 
         return array_merge(
             Arr::get($config, 'options', []),
+            // Deliberately excluded: max_retries/backoff_* — this package owns the retry path.
+            Arr::only($config, [
+                'username', 'persistent_id', 'name', 'scan',
+                'serializer', 'compression', 'compression_level', 'tcp_keepalive',
+            ]),
             [
                 'host' => $ip,
                 'port' => $port,

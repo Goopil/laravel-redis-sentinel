@@ -118,6 +118,25 @@ class SentinelStatus extends Command
     }
 
     /**
+     * Arguments for the watch client's connect(): a TLS Sentinel connects with the
+     * tls:// scheme and a stream context built from sentinel.ssl (same resolver the
+     * connector uses); a plaintext Sentinel connects bare.
+     *
+     * @param  array<string, mixed>  $config
+     * @return array<int, mixed>
+     */
+    public static function connectArguments(array $config, string $host, int $port): array
+    {
+        $ssl = SentinelConfig::resolveSentinelSsl($config);
+
+        if ($ssl === null) {
+            return [$host, $port, 3.0, null, 0, 0, null];
+        }
+
+        return ['tls://'.$host, $port, 3.0, null, 0, 0, ['stream' => $ssl]];
+    }
+
+    /**
      * @return list<string>
      */
     private function sentinelConnectionNames(): array
@@ -236,18 +255,22 @@ class SentinelStatus extends Command
             return 1;
         }
 
+        // Same contract as getSentinels: a bad sentinel.ssl is a configuration
+        // error, reported inline — never a plaintext fallback connection.
         try {
+            $args = self::connectArguments($config, $endpoint['host'], $endpoint['port']);
+
             $redis = new Redis;
-            $connected = $redis->connect($endpoint['host'], $endpoint['port'], 3.0);
+            $connected = $redis->connect(...$args);
 
             // @codeCoverageIgnoreStart
             // Defensive: phpredis 5.x returns false instead of throwing.
             if ($connected === false) {
-                throw new RedisException('connection refused');
+                throw new RedisException(sprintf('Could not connect to sentinel %s:%d', $endpoint['host'], $endpoint['port']));
             }
             // @codeCoverageIgnoreEnd
-        } catch (RedisException $exception) {
-            $this->error(sprintf('Could not connect to sentinel %s:%d: %s', $endpoint['host'], $endpoint['port'], $exception->getMessage()));
+        } catch (Throwable $exception) {
+            $this->error($exception->getMessage());
 
             return 1;
         }
@@ -272,20 +295,15 @@ class SentinelStatus extends Command
     }
 
     /**
-     * Resolve the Sentinel endpoint --watch streams from: rejects TLS sentinels
-     * and unresolvable candidates, emitting the console error itself.
+     * Resolve the Sentinel endpoint --watch streams from: rejects unresolvable
+     * candidates, emitting the console error itself. TLS eligibility is
+     * validated by connectArguments() in watch() — never a plaintext fallback.
      *
      * @param  array<string, mixed>  $config
      * @return array{host: string, port: int}|null
      */
     private function resolveWatchEndpoint(array $config): ?array
     {
-        if (isset($config['sentinel']['ssl'])) {
-            $this->error('--watch does not support TLS sentinels.');
-
-            return null;
-        }
-
         // Same shape resolution the connector uses, so --watch accepts every
         // documented sentinels form (list, sentinel.sentinels, single host)
         try {

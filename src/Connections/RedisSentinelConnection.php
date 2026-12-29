@@ -76,12 +76,14 @@ class RedisSentinelConnection extends PhpRedisConnection
     protected const READ_ONLY_COMMAND = [
         'get', 'bitcount', 'bitpos', 'getbit', 'getrange', 'strlen', 'mget',
         'hget', 'hgetall', 'hkeys', 'hlen', 'hmget', 'hexists', 'hvals', 'hstrlen', 'hscan',
-        'lindex', 'llen', 'lrange',
+        'lindex', 'llen', 'lrange', 'lpos',
         'scard', 'sismember', 'smismember', 'smembers', 'srandmember', 'sscan',
         'zcard', 'zcount', 'zlexcount', 'zrange', 'zrank', 'zrevrange', 'zrevrank', 'zscore', 'zscan',
         'zrangebyscore', 'zrevrangebyscore', 'zrangebylex', 'zrevrangebylex',
         'exists', 'scan', 'type', 'pttl', 'ttl',
         'object',
+        'time', 'dbsize',
+        'geohash', 'geopos', 'geodist', 'geosearch', 'georadius_ro', 'georadiusbymember_ro',
     ];
 
     /** @var array<int, string>|null */
