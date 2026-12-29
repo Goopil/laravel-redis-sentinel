@@ -1,3 +1,16 @@
+# [1.12.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.11.0...1.12.0) (2026-12-29)
+
+### Bug Fixes
+
+* **probes:** log Horizon liveness check failures at error level ([c4d228d](https://github.com/Goopil/laravel-redis-sentinel/commit/c4d228ded2561342abbd686ca91491995249d531))
+
+### Features
+
+* apply audit fixes across connector, read splitting, probes and commands ([#148](https://github.com/Goopil/laravel-redis-sentinel/issues/148)) ([65b9376](https://github.com/Goopil/laravel-redis-sentinel/commit/65b93767ab4f2c9ccbcad8be3d9ee476bb352b72))
+* **commands:** support TLS sentinels in sentinel:status --watch ([00ed73a](https://github.com/Goopil/laravel-redis-sentinel/commit/00ed73aa54dfe305e11d30ae92fc81e5fc67a1eb))
+* **connector:** pass through Laravel client options (ACL username, serializer, compression) to data clients ([132bcc0](https://github.com/Goopil/laravel-redis-sentinel/commit/132bcc0975a4bc79219d5d0e0f6c188b317789de))
+* **splitting:** route geospatial, lpos, time and dbsize reads to replicas ([ab4b511](https://github.com/Goopil/laravel-redis-sentinel/commit/ab4b5119f94cb31a30fbbab7269a5dcc29af44db))
+
 # [1.11.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.10.6...1.11.0) (2026-12-19)
 
 ### Features
