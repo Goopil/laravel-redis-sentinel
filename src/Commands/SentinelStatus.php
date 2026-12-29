@@ -149,8 +149,7 @@ class SentinelStatus extends Command
      * Inspect a connection through the same resolution path the runtime uses
      * (connector retry/breaker/TLS handling included) — what you see here is
      * what the application sees.
-     */
-    /**
+     *
      * @return array<string, mixed>
      */
     private function inspect(RedisSentinelManager $manager, string $name): array

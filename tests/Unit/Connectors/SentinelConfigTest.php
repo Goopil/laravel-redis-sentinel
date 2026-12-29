@@ -41,7 +41,7 @@ test('resolveRetryInt keeps usable non-negative values and falls back otherwise'
     'negative falls back' => [-3, 9],
     'float falls back' => [3.5, 9],
     'non-numeric string falls back' => ['soon', 9],
-    'bool true coerces via FILTER_VALIDATE_INT (pinned quirk)' => [true, 1],
+    'bool true falls back (not coerced to 1)' => [true, 9],
     'bool false falls back' => [false, 9],
 ]);
 

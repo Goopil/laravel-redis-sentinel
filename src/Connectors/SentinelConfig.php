@@ -148,6 +148,12 @@ class SentinelConfig
      */
     public static function resolveRetryInt(mixed $value, int $default): int
     {
+        // Booleans are never a usable retry count (FILTER_VALIDATE_INT would
+        // coerce true to 1): fall back like any other unusable value.
+        if (is_bool($value)) {
+            return $default;
+        }
+
         $int = filter_var($value, FILTER_VALIDATE_INT);
 
         return $int !== false && $int >= 0 ? $int : $default;
