@@ -658,7 +658,7 @@ class RedisSentinelConnector extends PhpRedisConnector
      * "never retry on message match".
      *
      * @param  array<int, string>  $default
-     * @return array<int, string>
+     * @return array<int, mixed>
      */
     private function resolveRetryMessages(mixed $value, array $default): array
     {
