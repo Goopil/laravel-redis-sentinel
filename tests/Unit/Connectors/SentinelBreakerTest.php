@@ -2,7 +2,9 @@
 
 use Goopil\LaravelRedisSentinel\Connectors\NodeAddressCache;
 use Goopil\LaravelRedisSentinel\Connectors\RedisSentinelConnector;
+use Goopil\LaravelRedisSentinel\Events\RedisSentinelResolutionBreakerOpen;
 use Goopil\LaravelRedisSentinel\Exceptions\ConfigurationException;
+use Illuminate\Support\Facades\Event;
 
 const BREAKER_TEST_HOST = '127.0.0.1';
 
@@ -124,4 +126,28 @@ test('a cluster outage does not block other clusters', function () {
     }
 
     expect($calls)->toBe(4);
+});
+
+test('a breaker-suppressed resolution emits exactly one breaker-open event', function () {
+    Event::fake([RedisSentinelResolutionBreakerOpen::class]);
+
+    $calls = 0;
+    $connector = breakerConnector($calls);
+
+    foreach ([1, 2] as $i) {
+        try {
+            $connector->getMasterAddress(['sentinel' => ['service' => 'master', 'host' => BREAKER_TEST_HOST]]);
+        } catch (Throwable) {
+        }
+    }
+
+    // Call 1 opens the breaker (its suppressed attempts are surfaced by the
+    // retry loop's own failure events); call 2 is suppressed by the outer
+    // guard, which must emit the breaker-open event exactly once.
+    expect($calls)->toBe(2);
+
+    Event::assertDispatchedTimes(RedisSentinelResolutionBreakerOpen::class, 1);
+    Event::assertDispatched(fn (RedisSentinelResolutionBreakerOpen $event) => $event->service === 'master'
+        && $event->context === 'getMasterAddress'
+        && $event->exception instanceof ConfigurationException);
 });

@@ -897,6 +897,9 @@ Events\RedisSentinelConnectionMaxRetryFailed::class
 
 // Replica fallback event
 Events\RedisSentinelReplicaFallback::class
+
+// Resolution breaker event
+Events\RedisSentinelResolutionBreakerOpen::class  // command suppressed by the resolution breaker (always emitted, at most one per 5 s cooldown window per cluster)
 ```
 
 > Listeners for these events MUST be synchronous: the connection events carry the live

@@ -11,6 +11,7 @@ use Goopil\LaravelRedisSentinel\Events\RedisSentinelMasterFailed;
 use Goopil\LaravelRedisSentinel\Events\RedisSentinelMasterMaxRetryFailed;
 use Goopil\LaravelRedisSentinel\Events\RedisSentinelMasterReconnected;
 use Goopil\LaravelRedisSentinel\Events\RedisSentinelReplicaFallback;
+use Goopil\LaravelRedisSentinel\Events\RedisSentinelResolutionBreakerOpen;
 use Goopil\LaravelRedisSentinel\Exceptions\ConfigurationException;
 use Goopil\LaravelRedisSentinel\Exceptions\NotImplementedException;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
@@ -397,11 +398,13 @@ class RedisSentinelConnector extends PhpRedisConnector
      */
     private function resolveViaSentinel(string $service, string $method, string $key, Closure $fetch): mixed
     {
-        $this->guardSentinelResolution($key);
+        $this->guardSentinelResolution($key, $service, $method);
 
         return $this->retryOnFailure(
-            function () use ($fetch, $key) {
-                $this->guardSentinelResolution($key);
+            function () use ($fetch, $key, $service, $method) {
+                // Suppressed attempts are already surfaced by the retry loop's
+                // own failure event, so the inner guard stays silent.
+                $this->guardSentinelResolution($key, $service, $method, emit: false);
 
                 try {
                     $result = $fetch();
@@ -421,7 +424,14 @@ class RedisSentinelConnector extends PhpRedisConnector
         );
     }
 
-    private function guardSentinelResolution(string $key): void
+    /**
+     * Rethrow the stored resolution error while the breaker is open. The outer
+     * (pre-retry) guard emits the breaker-open event and logs; the inner guard
+     * runs mid-retry-loop with emit: false.
+     *
+     * @throws Throwable the stored resolution failure
+     */
+    private function guardSentinelResolution(string $key, string $service = '', string $method = '', bool $emit = true): void
     {
         $breaker = self::$resolutionBreakers[$key] ?? null;
 
@@ -438,6 +448,16 @@ class RedisSentinelConnector extends PhpRedisConnector
         $lastException = $breaker['lastException'];
 
         if ($lastException !== null) {
+            if ($emit) {
+                $this->dispatchSafely(new RedisSentinelResolutionBreakerOpen($service, $lastException, $method));
+
+                $this->log($method.' - resolution suppressed by breaker', [
+                    'service' => $service,
+                    'method' => $method,
+                    'reason' => $lastException->getMessage(),
+                ], 'warning');
+            }
+
             throw $lastException;
         }
     }
