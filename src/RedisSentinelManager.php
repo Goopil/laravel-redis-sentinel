@@ -4,6 +4,7 @@ namespace Goopil\LaravelRedisSentinel;
 
 use Goopil\LaravelRedisSentinel\Connectors\RedisSentinelConnector;
 use Goopil\LaravelRedisSentinel\Exceptions\ConfigurationException;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Redis\Connector;
 use Illuminate\Redis\Connectors\PhpRedisConnector;
 use Illuminate\Redis\Connectors\PredisConnector;
@@ -62,7 +63,7 @@ class RedisSentinelManager extends RedisManager
      */
     public function resolveConnector($name = null): Connector|PhpRedisConnector|PredisConnector|RedisSentinelConnector
     {
-        $normalizedName = $this->patchHorizonConnectionName($name);
+        $normalizedName = $this->patchHorizonConnectionName($name ?? 'default');
 
         if (($this->config[$normalizedName]['client'] ?? null) === 'phpredis-sentinel' && isset($this->config['clusters'][$normalizedName])) {
             throw new ConfigurationException(
@@ -110,7 +111,7 @@ class RedisSentinelManager extends RedisManager
      * Build the connector for an explicit driver without consulting or mutating
      * the shared $driver property.
      */
-    private function connectorFor(string $driver): object
+    private function connectorFor(string $driver): Connector
     {
         $customCreator = $this->customCreators[$driver] ?? null;
 
@@ -158,19 +159,24 @@ class RedisSentinelManager extends RedisManager
 
     protected function isHorizonContext(): bool
     {
-        $this->isHorizonContext ??= isset($this->app['config']) &&
+        $this->isHorizonContext ??= $this->app->bound('config') &&
             class_exists(self::HORIZON_REDIS_CONNECTOR) &&
-            $this->app['config']->get('horizon.driver') === 'phpredis-sentinel';
+            $this->configRepository()->get('horizon.driver') === 'phpredis-sentinel';
 
         return $this->isHorizonContext;
+    }
+
+    private function configRepository(): Repository
+    {
+        return $this->app->make(Repository::class);
     }
 
     protected function patchHorizonConnectionName(string $name = 'default'): string
     {
         if ($name === 'horizon' && $this->isHorizonContext()) {
-            $horizonUse = $this->app['config']->get('horizon.use');
+            $horizonUse = $this->configRepository()->get('horizon.use');
 
-            if ($horizonUse === null) {
+            if (! is_string($horizonUse)) {
                 throw new ConfigurationException(
                     'The "horizon.use" configuration key is required when using Redis Sentinel with Horizon. '
                     .'Please set it to the name of your Redis Sentinel connection in the horizon config.'
@@ -190,7 +196,7 @@ class RedisSentinelManager extends RedisManager
     protected function patchHorizonPrefix(string $name, array $clientConfig): array
     {
         if ($name === 'horizon' && $this->isHorizonContext()) {
-            $prefix = $this->app['config']->get(
+            $prefix = $this->configRepository()->get(
                 'horizon.prefix',
                 Arr::get($clientConfig, 'options.prefix', '')
             );

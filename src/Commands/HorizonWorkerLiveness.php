@@ -77,6 +77,11 @@ class HorizonWorkerLiveness extends Command
         $service = SentinelConfig::serviceFromConfig(
             (array) config(sprintf('database.redis.%s', $connectionName))
         );
+
+        if ($service === null) {
+            return 1;
+        }
+
         $client = config(
             sprintf('database.redis.%s.client', $connectionName),
             config('database.redis.client')

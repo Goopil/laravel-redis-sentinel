@@ -4,6 +4,7 @@ namespace Goopil\LaravelRedisSentinel\Commands;
 
 use Goopil\LaravelRedisSentinel\Connectors\RedisSentinelConnector;
 use Goopil\LaravelRedisSentinel\Connectors\SentinelConfig;
+use Goopil\LaravelRedisSentinel\Exceptions\ConfigurationException;
 use Goopil\LaravelRedisSentinel\RedisSentinelManager;
 use Illuminate\Console\Command;
 use Redis;
@@ -176,6 +177,10 @@ class SentinelStatus extends Command
         $config = (array) config('database.redis.'.$name);
         $service = SentinelConfig::serviceFromConfig($config);
 
+        if ($service === null) {
+            throw new ConfigurationException(sprintf("No service name has been specified for the Redis Sentinel connection '%s'.", $name));
+        }
+
         /** @var RedisSentinelConnector $connector */
         $connector = $manager->resolveConnector($name);
         $sentinel = $connector->createSentinel($name);
@@ -343,7 +348,7 @@ class SentinelStatus extends Command
         try {
             $connected = $redis->connect(...$args);
         } catch (RedisException $exception) {
-            throw new RedisException(sprintf('Could not connect to sentinel %s:%d: %s', $endpoint['host'], $endpoint['port'], $exception->getMessage()));
+            throw new RedisException(sprintf('Could not connect to sentinel %s:%d: %s', $endpoint['host'], $endpoint['port'], $exception->getMessage()), 0, $exception);
         }
 
         // @codeCoverageIgnoreStart
