@@ -6,11 +6,13 @@ use Closure;
 use Goopil\LaravelRedisSentinel\Concerns\Loggable;
 use Goopil\LaravelRedisSentinel\Concerns\Retryable;
 use Goopil\LaravelRedisSentinel\Connections\RedisSentinelConnection;
+use Goopil\LaravelRedisSentinel\Context\ConnectionContext;
 use Goopil\LaravelRedisSentinel\Context\ExecutionContext;
 use Goopil\LaravelRedisSentinel\Events\RedisSentinelMasterFailed;
 use Goopil\LaravelRedisSentinel\Events\RedisSentinelMasterMaxRetryFailed;
 use Goopil\LaravelRedisSentinel\Events\RedisSentinelMasterReconnected;
 use Goopil\LaravelRedisSentinel\Events\RedisSentinelReplicaFallback;
+use Goopil\LaravelRedisSentinel\Events\RedisSentinelResolutionBreakerOpen;
 use Goopil\LaravelRedisSentinel\Exceptions\ConfigurationException;
 use Goopil\LaravelRedisSentinel\Exceptions\NotImplementedException;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
@@ -48,6 +50,16 @@ class RedisSentinelConnector extends PhpRedisConnector
      * @var array<string, array{failures: int, openedAt: ?float, lastException: ?Throwable}>
      */
     private static array $resolutionBreakers = [];
+
+    /**
+     * Execution-context store for the telemetry reentry flag, shared by every
+     * connector instance (the manager's bind() registration news one up per
+     * resolution, so per-instance stores could not see each other's flag and a
+     * manager-reentrant listener would recurse). ExecutionContext scopes the
+     * flag per coroutine under Swoole/OpenSwoole via coroutine storage, and to
+     * the process otherwise — the same-context suppression both cases need.
+     */
+    private static ?ConnectionContext $telemetryContext = null;
 
     /**
      * Test-only seam: forces the coroutine branch of buildClientConfig() without
@@ -130,28 +142,7 @@ class RedisSentinelConnector extends PhpRedisConnector
 
         $key = SentinelConfig::getNodeCacheKey($config);
 
-        $this->guardSentinelResolution($key);
-
-        return $this->retryOnFailure(
-            function () use ($config, $key) {
-                $this->guardSentinelResolution($key);
-
-                try {
-                    $instance = $this->connectToSentinel($config);
-                } catch (Throwable $e) {
-                    $this->recordSentinelFailure($key, $e);
-
-                    throw $e;
-                }
-
-                $this->recordSentinelSuccess($key);
-
-                return $instance;
-            },
-            onFail: $this->onSentinelFail($service, 'connectToSentinel'),
-            onReconnect: $this->onSentinelReconnect($service, 'connectToSentinel'),
-            onMaxFail: $this->onSentinelMaxFail($service, 'connectToSentinel')
-        );
+        return $this->resolveViaSentinel($service, 'connectToSentinel', $key, fn () => $this->connectToSentinel($config));
     }
 
     /**
@@ -240,29 +231,17 @@ class RedisSentinelConnector extends PhpRedisConnector
 
         $key = SentinelConfig::getNodeCacheKey($config);
 
-        $this->guardSentinelResolution($key);
-
-        ['ip' => $ip, 'port' => $port] = $this->retryOnFailure(
-            function () use ($config, $service, $key) {
-                $this->guardSentinelResolution($key);
-
-                try {
-                    if ($master = $this->connectToSentinel($config)->master($service)) {
-                        $this->recordSentinelSuccess($key);
-
-                        return $master;
-                    }
-
-                    throw new RedisException(sprintf("No master found for service '%s'.", $service));
-                } catch (Throwable $e) {
-                    $this->recordSentinelFailure($key, $e);
-
-                    throw $e;
+        ['ip' => $ip, 'port' => $port] = $this->resolveViaSentinel(
+            $service,
+            'getMasterAddress',
+            $key,
+            function () use ($config, $service) {
+                if ($master = $this->connectToSentinel($config)->master($service)) {
+                    return $master;
                 }
+
+                throw new RedisException(sprintf("No master found for service '%s'.", $service));
             },
-            onFail: $this->onSentinelFail($service, 'getMasterAddress'),
-            onReconnect: $this->onSentinelReconnect($service, 'getMasterAddress'),
-            onMaxFail: $this->onSentinelMaxFail($service, 'getMasterAddress')
         );
 
         $this->masterCache->set(SentinelConfig::getNodeCacheKey($config), $ip, $port);
@@ -295,31 +274,19 @@ class RedisSentinelConnector extends PhpRedisConnector
         if (empty($replicas)) {
             $key = SentinelConfig::getNodeCacheKey($config);
 
-            $this->guardSentinelResolution($key);
+            $slaves = $this->resolveViaSentinel(
+                $service,
+                'getReplicaAddress',
+                $key,
+                function () use ($config, $service) {
+                    $result = self::sentinelReplicas($this->connectToSentinel($config), $service);
 
-            $slaves = $this->retryOnFailure(
-                function () use ($config, $service, $key) {
-                    $this->guardSentinelResolution($key);
-
-                    try {
-                        $result = $this->connectToSentinel($config)->slaves($service);
-
-                        if ($result === false) {
-                            throw new RedisException(sprintf("No replicas found for service '%s'.", $service));
-                        }
-
-                        $this->recordSentinelSuccess($key);
-
-                        return $result;
-                    } catch (Throwable $e) {
-                        $this->recordSentinelFailure($key, $e);
-
-                        throw $e;
+                    if ($result === false) {
+                        throw new RedisException(sprintf("No replicas found for service '%s'.", $service));
                     }
+
+                    return $result;
                 },
-                onFail: $this->onSentinelFail($service, 'getReplicaAddress'),
-                onReconnect: $this->onSentinelReconnect($service, 'getReplicaAddress'),
-                onMaxFail: $this->onSentinelMaxFail($service, 'getReplicaAddress')
             );
 
             // Filter healthy replicas
@@ -429,6 +396,20 @@ class RedisSentinelConnector extends PhpRedisConnector
     }
 
     /**
+     * phpredis renamed RedisSentinel::slaves() to replicas() in 6.0 (deprecated
+     * alias kept): SentinelStatus::inspect() already read both names, and this
+     * is the connector twin, so a future alias removal cannot break one side only.
+     *
+     * @return array<int, mixed>|false
+     */
+    public static function sentinelReplicas(RedisSentinel $sentinel, string $service): array|false
+    {
+        return method_exists($sentinel, 'replicas')
+            ? $sentinel->replicas($service)
+            : $sentinel->slaves($service);
+    }
+
+    /**
      * Sentinel resolution failures surface as a ConfigurationException wrapping
      * the transport cause; the connector only ever retries its own wrapped
      * failures (no user callback crosses this path), so the message-based
@@ -439,7 +420,51 @@ class RedisSentinelConnector extends PhpRedisConnector
         return true;
     }
 
-    private function guardSentinelResolution(string $key): void
+    /**
+     * Shared Sentinel resolution path: the breaker is guarded outside and inside
+     * the retry loop, resolutions are recorded in the breaker, and failures are
+     * retried with the Sentinel event/log callbacks.
+     *
+     * @param  (Closure(): mixed)  $fetch
+     *
+     * @throws Throwable
+     */
+    private function resolveViaSentinel(string $service, string $method, string $key, Closure $fetch): mixed
+    {
+        $this->guardSentinelResolution($key, $service, $method);
+
+        return $this->retryOnFailure(
+            function () use ($fetch, $key, $service, $method) {
+                // Suppressed attempts are already surfaced by the retry loop's
+                // own failure event, so the inner guard stays silent.
+                $this->guardSentinelResolution($key, $service, $method, emit: false);
+
+                try {
+                    $result = $fetch();
+
+                    $this->recordSentinelSuccess($key);
+
+                    return $result;
+                } catch (Throwable $e) {
+                    $this->recordSentinelFailure($key, $e);
+
+                    throw $e;
+                }
+            },
+            onFail: $this->onSentinelFail($service, $method),
+            onReconnect: $this->onSentinelReconnect($service, $method),
+            onMaxFail: $this->onSentinelMaxFail($service, $method),
+        );
+    }
+
+    /**
+     * Rethrow the stored resolution error while the breaker is open. The outer
+     * (pre-retry) guard emits the breaker-open event and logs; the inner guard
+     * runs mid-retry-loop with emit: false.
+     *
+     * @throws Throwable the stored resolution failure
+     */
+    private function guardSentinelResolution(string $key, string $service = '', string $method = '', bool $emit = true): void
     {
         $breaker = self::$resolutionBreakers[$key] ?? null;
 
@@ -456,8 +481,38 @@ class RedisSentinelConnector extends PhpRedisConnector
         $lastException = $breaker['lastException'];
 
         if ($lastException !== null) {
+            $telemetry = self::telemetryContext()->storage();
+            $flag = 'breaker-telemetry-'.$key;
+
+            // Reentry guard: a synchronous listener (or Redis-backed log channel)
+            // resolving the same unresolved connection re-enters this guard while
+            // the breaker is open; without the flag recursion only ends at memory
+            // exhaustion. Cleared in finally so independent commands keep receiving
+            // telemetry; coroutine-scoped storage keeps concurrent coroutines
+            // independent while the breaker state itself stays shared.
+            if ($emit && ! isset($telemetry[$flag])) {
+                $telemetry[$flag] = true;
+
+                try {
+                    $this->dispatchSafely(new RedisSentinelResolutionBreakerOpen($service, $lastException, $method));
+
+                    $this->log($method.' - resolution suppressed by breaker', [
+                        'service' => $service,
+                        'method' => $method,
+                        'reason' => $lastException->getMessage(),
+                    ], 'warning');
+                } finally {
+                    unset($telemetry[$flag]);
+                }
+            }
+
             throw $lastException;
         }
+    }
+
+    private static function telemetryContext(): ConnectionContext
+    {
+        return self::$telemetryContext ??= new ExecutionContext;
     }
 
     private function recordSentinelFailure(string $key, Throwable $exception): void

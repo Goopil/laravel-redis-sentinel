@@ -897,6 +897,9 @@ Events\RedisSentinelConnectionMaxRetryFailed::class
 
 // Replica fallback event
 Events\RedisSentinelReplicaFallback::class
+
+// Resolution breaker event
+Events\RedisSentinelResolutionBreakerOpen::class  // emitted once per suppressed command; attempts suppressed inside a command's own retry loop do not emit
 ```
 
 > Listeners for these events MUST be synchronous: the connection events carry the live
