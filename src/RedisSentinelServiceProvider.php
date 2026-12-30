@@ -9,11 +9,16 @@ use Goopil\LaravelRedisSentinel\Commands\SentinelStatus;
 use Goopil\LaravelRedisSentinel\Connections\RedisSentinelConnection;
 use Goopil\LaravelRedisSentinel\Connectors\NodeAddressCache;
 use Goopil\LaravelRedisSentinel\Connectors\RedisSentinelConnector;
+use Goopil\LaravelRedisSentinel\Exceptions\ConfigurationException;
 use Goopil\LaravelRedisSentinel\Horizon\HorizonServiceBindings;
 use Illuminate\Broadcasting\Broadcasters\RedisBroadcaster;
+use Illuminate\Cache\CacheManager;
 use Illuminate\Cache\RedisStore;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Broadcasting\Factory as BroadcastFactory;
+use Illuminate\Contracts\Config\Repository;
+use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Redis\Factory as RedisFactory;
 use Illuminate\Queue\Connectors\RedisConnector;
 use Illuminate\Queue\Events\JobProcessing;
@@ -60,19 +65,21 @@ class RedisSentinelServiceProvider extends ServiceProvider
         $resetCallback = fn () => $this->resetAllStickiness();
 
         foreach (['RequestReceived', 'TickReceived', 'TaskReceived', 'OperationTerminated'] as $event) {
-            $this->app['events']->listen("Laravel\\Octane\\Events\\{$event}", $resetCallback);
+            $this->app->make(Dispatcher::class)->listen("Laravel\\Octane\\Events\\{$event}", $resetCallback);
         }
     }
 
     private function resetAllStickiness(): void
     {
-        $app = Facade::getFacadeApplication() ?: Container::getInstance();
+        // The facade resolves the CURRENT worker's app under Octane (the app is
+        // cloned per worker), not the provider's original instance.
+        $app = Facade::getFacadeApplication() ?? Container::getInstance();
 
-        if (! $app->bound(RedisSentinelManager::class)) {
+        if (! $app instanceof Application || ! $app->bound(RedisSentinelManager::class)) {
             return;
         }
 
-        foreach ($app->make(RedisSentinelManager::class)->connections() ?? [] as $connection) {
+        foreach ($app->make(RedisSentinelManager::class)->connections() as $connection) {
             if ($connection instanceof RedisSentinelConnection) {
                 $connection->resetStickiness();
             }
@@ -83,7 +90,7 @@ class RedisSentinelServiceProvider extends ServiceProvider
     {
         return
             class_exists(self::HORIZON_REDIS_CONNECTOR) &&
-            $this->app['config']->get('horizon.driver') === $this->name;
+            $this->app->make(Repository::class)->get('horizon.driver') === $this->name;
     }
 
     protected function registerAssets(): void
@@ -122,7 +129,7 @@ class RedisSentinelServiceProvider extends ServiceProvider
 
     protected function bootOverrides(): void
     {
-        if (! $this->app['config']->get("{$this->name}.override_laravel_redis", true)) {
+        if (! $this->app->make(Repository::class)->get("{$this->name}.override_laravel_redis", true)) {
             return;
         }
 
@@ -193,13 +200,19 @@ class RedisSentinelServiceProvider extends ServiceProvider
 
     protected function bootSessionHandler(): void
     {
-        $this->callAfterResolving('session', function ($session, $app) {
+        $this->callAfterResolving('session', function ($session, Application $app) {
             $name = $this->name;
             $config = $app->make('config');
 
             $session->extend($name, function () use ($app, $name, $config) {
-                $cacheDriver = clone $app->make('cache')->driver($name);
-                $cacheDriver->getStore()->setConnection($config->get('session.connection'));
+                $cacheDriver = clone $app->make(CacheManager::class)->driver($name);
+                $store = $cacheDriver->getStore();
+
+                if (! $store instanceof RedisStore) {
+                    throw new ConfigurationException(sprintf('[%s] session store must be a Redis store.', $name));
+                }
+
+                $store->setConnection($config->get('session.connection'));
 
                 return new CacheBasedSessionHandler(
                     $cacheDriver,
@@ -242,7 +255,7 @@ class RedisSentinelServiceProvider extends ServiceProvider
             return;
         }
 
-        $this->app['events']->listen(JobProcessing::class, function () {
+        $this->app->make(Dispatcher::class)->listen(JobProcessing::class, function () {
             if (! $this->app->resolved(RedisSentinelManager::class)) {
                 return;
             }

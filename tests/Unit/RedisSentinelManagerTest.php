@@ -273,14 +273,19 @@ if (class_exists(RedisConnector::class)) {
 
         $resolvedName = null;
         $manager->extend('phpredis', function () use (&$resolvedName) {
-            return new class
+            return new class implements Connector
             {
-                public function connect($config, $options)
+                public function connect(array $config, array $options)
                 {
                     return new class
                     {
                         public function close() {}
                     };
+                }
+
+                public function connectToCluster(array $config, array $clusterOptions, array $options)
+                {
+                    return $this->connect($config, $options);
                 }
             };
         });

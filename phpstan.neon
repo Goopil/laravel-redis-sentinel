@@ -1,7 +1,16 @@
 parameters:
-    level: 6
+    level: 8
     paths:
         - src
     bootstrapFiles:
         - vendor/autoload.php
         - phpstan-stubs.php
+    ignoreErrors:
+        # The library's architecture is built on catch-and-continue: retry
+        # loops (Retryable), sentinel failover (RedisSentinelConnector), and
+        # the telemetry swallow contract (Loggable — logging must never break
+        # the retry path). Rethrowing would break these documented guarantees.
+        -
+            identifier: thecodingmachine.exceptionMustBeRethrown
+        -
+            identifier: thecodingmachine.emptyCatch

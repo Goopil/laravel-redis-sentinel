@@ -158,7 +158,7 @@ class RedisSentinelConnection extends PhpRedisConnection
     }
 
     /**
-     * @param  array<int|string, mixed>|null  $options
+     * @param  array<int|string, mixed>  $options
      *
      * @throws Throwable
      */
@@ -176,7 +176,7 @@ class RedisSentinelConnection extends PhpRedisConnection
     }
 
     /**
-     * @param  array<int|string, mixed>|null  $options
+     * @param  array<int|string, mixed>  $options
      *
      * @throws Throwable
      */
@@ -194,7 +194,7 @@ class RedisSentinelConnection extends PhpRedisConnection
     }
 
     /**
-     * @param  array<int|string, mixed>|null  $options
+     * @param  array<int|string, mixed>  $options
      *
      * @throws Throwable
      */
@@ -212,7 +212,7 @@ class RedisSentinelConnection extends PhpRedisConnection
     }
 
     /**
-     * @param  array<int|string, mixed>|null  $options
+     * @param  array<int|string, mixed>  $options
      *
      * @throws Throwable
      */

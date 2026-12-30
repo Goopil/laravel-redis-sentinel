@@ -226,6 +226,10 @@ class RedisSentinelConnector extends PhpRedisConnector
     {
         $service = SentinelConfig::serviceFromConfig($config);
 
+        if ($service === null) {
+            throw new ConfigurationException('No service name has been specified for the Redis Sentinel connection.');
+        }
+
         if ($refresh) {
             $this->masterCache->forgetMaster(SentinelConfig::getNodeCacheKey($config));
         }
@@ -277,6 +281,10 @@ class RedisSentinelConnector extends PhpRedisConnector
     protected function getReplicaAddress(array $config, bool $refresh = false): array
     {
         $service = SentinelConfig::serviceFromConfig($config);
+
+        if ($service === null) {
+            throw new ConfigurationException('No service name has been specified for the Redis Sentinel connection.');
+        }
 
         if ($refresh) {
             $this->masterCache->forgetReplicas(SentinelConfig::getNodeCacheKey($config));

@@ -1,5 +1,6 @@
 <?php
 
+use Goopil\LaravelRedisSentinel\Exceptions\ConfigurationException;
 use Illuminate\Session\CacheBasedSessionHandler;
 
 const SESSION_STORE_URL = '/session/store';
@@ -26,6 +27,23 @@ describe('Session', function () {
         $handler = $driver->getHandler();
 
         expect($handler)->toBeInstanceOf(CacheBasedSessionHandler::class);
+    });
+
+    test('session handler refuses a non-Redis cache store', function () {
+        // Point the store behind the 'phpredis-sentinel' session driver at a
+        // file store: the RedisStore guard in the provider must refuse it.
+        config()->set('cache.stores.phpredis-sentinel', [
+            'driver' => 'file',
+            'path' => storage_path('framework/cache/data'),
+        ]);
+
+        // The beforeEach already resolved both; drop the cached instances so
+        // the session handler is rebuilt against the overridden store.
+        app('session')->forgetDrivers();
+        app('cache')->purge('phpredis-sentinel');
+
+        expect(fn () => session()->driver('phpredis-sentinel'))
+            ->toThrow(ConfigurationException::class, 'session store must be a Redis store');
     });
 
     test('session can store and retrieve values via routes', function () {

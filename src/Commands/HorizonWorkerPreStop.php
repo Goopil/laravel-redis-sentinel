@@ -60,7 +60,11 @@ class HorizonWorkerPreStop extends Command
             );
         }
 
-        $startCommand = $this->option('start-command') ?: 'php artisan horizon';
+        $startCommand = $this->option('start-command');
+
+        if (! is_string($startCommand) || $startCommand === '') {
+            $startCommand = 'php artisan horizon';
+        }
 
         $pid = collect($masters->all())
             ->filter(fn ($master) => str_starts_with($master->name, MasterSupervisor::basename().'-'))
