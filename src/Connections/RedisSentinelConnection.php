@@ -142,7 +142,7 @@ class RedisSentinelConnection extends PhpRedisConnection
 
         $this->readOnlyCommands = array_unique(array_merge(
             self::READ_ONLY_COMMAND,
-            array_map('strtolower', $config['read_commands'] ?? []),
+            array_map(strtolower(...), $config['read_commands'] ?? []),
         ));
     }
 

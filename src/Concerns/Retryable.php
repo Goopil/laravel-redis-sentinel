@@ -47,7 +47,7 @@ trait Retryable
      */
     public function setRetryMessages(array $retryMessages): static
     {
-        $this->retryMessages = array_values(array_filter($retryMessages, 'is_string'));
+        $this->retryMessages = array_values(array_filter($retryMessages, is_string(...)));
 
         return $this;
     }

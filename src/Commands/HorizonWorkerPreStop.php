@@ -82,7 +82,7 @@ class HorizonWorkerPreStop extends Command
             // when Horizon is already gone — the only case that runs this branch
             $ownPid = (int) (getmypid() ?: 0);
             $pids = array_values(array_filter(
-                array_map('trim', explode("\n", $output)),
+                array_map(trim(...), explode("\n", $output)),
                 fn (string $line): bool => ctype_digit($line) && (int) $line !== $ownPid
             ));
 

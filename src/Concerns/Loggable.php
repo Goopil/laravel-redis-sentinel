@@ -81,15 +81,13 @@ trait Loggable
                 // listener error logged right below.
             }
 
-            $this->log('event listener failed', ['event' => get_class($event), 'error' => $e->getMessage()], 'error');
+            $this->log('event listener failed', ['event' => $event::class, 'error' => $e->getMessage()], 'error');
         }
     }
 
     protected function getLogPrefix(): string
     {
-        if ($this->logPrefix === null) {
-            $this->logPrefix = class_basename(static::class);
-        }
+        $this->logPrefix ??= class_basename(static::class);
 
         return $this->logPrefix;
     }
