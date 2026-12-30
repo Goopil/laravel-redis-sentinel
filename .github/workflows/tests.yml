@@ -71,26 +71,11 @@ jobs:
           extensions: redis
           coverage: none
 
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-          cache: npm
-
       - name: Install composer dependencies
         run: composer install --prefer-dist --no-interaction
 
       - name: Composer audit
         run: composer audit
-
-      - name: Install npm dependencies
-        run: npm ci
-
-      - name: npm audit
-        # Dev-only tooling (semantic-release): production ships no npm deps.
-        # Dev-chain advisories without upstream fixes (e.g. braces) would
-        # otherwise block every release; Dependabot alerts still track them.
-        run: npm audit --omit=dev --audit-level=high
 
   tests:
     needs: [lint, security-audit]

@@ -85,10 +85,10 @@ Config lives in `sonar-project.properties` — organization must stay `goopil` (
 
 ## Conventional Commits required
 
-Releases are automated via `semantic-release` (runs on `main` after the Tests workflow passes).
+Releases are automated via `release-please` (config: `release-please-config.json`, state: `.release-please-manifest.json`; runs on `main` after the Tests workflow passes).
 - `feat:` → minor, `fix:` → patch, `BREAKING CHANGE` footer → major
 - Branch `dev-*` triggers CI but does not release
-- The Release job must run Node >= 26.13 (`semantic-release` 26 requirement) — pinning Node 24 fails every release run before publishing
+- Releases ship as a `chore(main): release X.Y.Z` PR; merging it creates the tag + GitHub release
 
 ## Dist export (.gitattributes)
 

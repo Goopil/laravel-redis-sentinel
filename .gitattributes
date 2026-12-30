@@ -28,8 +28,6 @@ composer.lock export-ignore
 .git export-ignore
 .gitignore export-ignore
 .gitattributes export-ignore
-.nvmrc export-ignore
-.releaserc.json export-ignore
 codecov.yml export-ignore
 sonar-project.properties export-ignore
 
@@ -37,5 +35,5 @@ docker-compose.yml export-ignore
 docker-compose.tls.yml export-ignore
 docker-compose.chaos.yml export-ignore
 
-package.json export-ignore
-package-lock.json export-ignore
+release-please-config.json export-ignore
+.release-please-manifest.json export-ignore
