@@ -183,10 +183,7 @@ class SentinelStatus extends Command
         return [
             'service' => $service,
             'master' => (array) $sentinel->master($service),
-            // phpredis renamed slaves() to replicas() across releases; support both.
-            'replicas' => (array) (method_exists($sentinel, 'replicas')
-                ? $sentinel->replicas($service)
-                : $sentinel->slaves($service)),
+            'replicas' => (array) RedisSentinelConnector::sentinelReplicas($sentinel, $service),
             'sentinels' => (array) $sentinel->sentinels($service),
         ];
     }

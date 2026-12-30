@@ -260,7 +260,7 @@ class RedisSentinelConnector extends PhpRedisConnector
                 'getReplicaAddress',
                 $key,
                 function () use ($config, $service) {
-                    $result = $this->connectToSentinel($config)->slaves($service);
+                    $result = self::sentinelReplicas($this->connectToSentinel($config), $service);
 
                     if ($result === false) {
                         throw new RedisException(sprintf("No replicas found for service '%s'.", $service));
@@ -374,6 +374,20 @@ class RedisSentinelConnector extends PhpRedisConnector
             0,
             $lastException
         );
+    }
+
+    /**
+     * phpredis renamed RedisSentinel::slaves() to replicas() in 6.0 (deprecated
+     * alias kept): SentinelStatus::inspect() already read both names, and this
+     * is the connector twin, so a future alias removal cannot break one side only.
+     *
+     * @return array<int, mixed>|false
+     */
+    public static function sentinelReplicas(RedisSentinel $sentinel, string $service): array|false
+    {
+        return method_exists($sentinel, 'replicas')
+            ? $sentinel->replicas($service)
+            : $sentinel->slaves($service);
     }
 
     /**
