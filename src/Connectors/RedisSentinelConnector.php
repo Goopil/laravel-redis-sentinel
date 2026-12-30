@@ -473,7 +473,7 @@ class RedisSentinelConnector extends PhpRedisConnector
         $lastException = $breaker['lastException'];
 
         if ($lastException !== null) {
-            $telemetry = $this->telemetryContext()->storage();
+            $telemetry = self::telemetryContext()->storage();
             $flag = 'breaker-telemetry-'.$key;
 
             // Reentry guard: a synchronous listener (or Redis-backed log channel)
