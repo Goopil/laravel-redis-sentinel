@@ -29,7 +29,7 @@ test('a per-connection phpredis client override resolves a standard connection u
     expect($manager->connection('phpredis-sentinel'))->toBeARedisSentinelConnection();
 
     // The facade resolves through the same overridden manager.
-    expect(Redis::connection('redis'))->toBeARedisConnection();
+    expect(Redis::connection('redis'))->toBe($standard);
 });
 
 test('connections without a client key inherit the global sentinel client', function () {
