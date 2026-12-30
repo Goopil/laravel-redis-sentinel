@@ -6,6 +6,7 @@ use Closure;
 use Goopil\LaravelRedisSentinel\Concerns\Loggable;
 use Goopil\LaravelRedisSentinel\Concerns\Retryable;
 use Goopil\LaravelRedisSentinel\Connections\RedisSentinelConnection;
+use Goopil\LaravelRedisSentinel\Context\ConnectionContext;
 use Goopil\LaravelRedisSentinel\Context\ExecutionContext;
 use Goopil\LaravelRedisSentinel\Events\RedisSentinelMasterFailed;
 use Goopil\LaravelRedisSentinel\Events\RedisSentinelMasterMaxRetryFailed;
@@ -51,16 +52,13 @@ class RedisSentinelConnector extends PhpRedisConnector
     private static array $resolutionBreakers = [];
 
     /**
-     * Per-breaker reentry flag for the telemetry emit path: a synchronous
-     * listener (or a Redis-backed log channel) resolving the same unresolved
-     * connection re-enters this guard while the breaker is still open; without
-     * the flag each re-entry emits telemetry again and recursion only ends at
-     * memory exhaustion. Cleared in finally so independent commands (and other
-     * coroutines) keep receiving telemetry.
-     *
-     * @var array<string, true>
+     * Execution-context store for the telemetry reentry flag. Under Swoole/
+     * OpenSwoole, coroutine storage scopes the flag to the current coroutine:
+     * a concurrent coroutine resolving the same open breaker must emit its own
+     * telemetry instead of inheriting the first one's in-flight flag. Outside
+     * coroutines the fallback is per-connector, i.e. per request.
      */
-    private static array $breakerTelemetryInFlight = [];
+    private ?ConnectionContext $context = null;
 
     /**
      * Test-only seam: forces the coroutine branch of buildClientConfig() without
@@ -68,10 +66,11 @@ class RedisSentinelConnector extends PhpRedisConnector
      */
     public static bool $forceCoroutineDetection = false;
 
-    public function __construct(NodeAddressCache $masterCache, ConfigRepository $config)
+    public function __construct(NodeAddressCache $masterCache, ConfigRepository $config, ?ConnectionContext $context = null)
     {
         $this->masterCache = $masterCache;
         $this->config = $config;
+        $this->context = $context;
 
         $this->setRetryLimit(SentinelConfig::resolveRetryInt($config->get('phpredis-sentinel.retry.sentinel.attempts'), $this->retryLimit))
             ->setRetryDelay(SentinelConfig::resolveRetryInt($config->get('phpredis-sentinel.retry.sentinel.delay'), $this->retryDelay))
@@ -474,8 +473,17 @@ class RedisSentinelConnector extends PhpRedisConnector
         $lastException = $breaker['lastException'];
 
         if ($lastException !== null) {
-            if ($emit && ! isset(self::$breakerTelemetryInFlight[$key])) {
-                self::$breakerTelemetryInFlight[$key] = true;
+            $telemetry = $this->telemetryContext()->storage();
+            $flag = 'breaker-telemetry-'.$key;
+
+            // Reentry guard: a synchronous listener (or Redis-backed log channel)
+            // resolving the same unresolved connection re-enters this guard while
+            // the breaker is open; without the flag recursion only ends at memory
+            // exhaustion. Cleared in finally so independent commands keep receiving
+            // telemetry; coroutine-scoped storage keeps concurrent coroutines
+            // independent while the breaker state itself stays shared.
+            if ($emit && ! isset($telemetry[$flag])) {
+                $telemetry[$flag] = true;
 
                 try {
                     $this->dispatchSafely(new RedisSentinelResolutionBreakerOpen($service, $lastException, $method));
@@ -486,12 +494,17 @@ class RedisSentinelConnector extends PhpRedisConnector
                         'reason' => $lastException->getMessage(),
                     ], 'warning');
                 } finally {
-                    unset(self::$breakerTelemetryInFlight[$key]);
+                    unset($telemetry[$flag]);
                 }
             }
 
             throw $lastException;
         }
+    }
+
+    private function telemetryContext(): ConnectionContext
+    {
+        return $this->context ??= new ExecutionContext;
     }
 
     private function recordSentinelFailure(string $key, Throwable $exception): void
