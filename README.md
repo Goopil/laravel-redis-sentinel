@@ -3,7 +3,7 @@
 [![Tests](https://github.com/goopil/laravel-redis-sentinel/actions/workflows/tests.yml/badge.svg)](https://github.com/goopil/laravel-redis-sentinel/actions/workflows/tests.yml)
 [![codecov](https://codecov.io/gh/goopil/laravel-redis-sentinel/graph/badge.svg)](https://codecov.io/gh/goopil/laravel-redis-sentinel)
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=Goopil_laravel-redis-sentinel&metric=alert_status)](https://sonarcloud.io/dashboard?id=Goopil_laravel-redis-sentinel)
-[![License: LGPL v3](https://img.shields.io/badge/License-LGPL%20v3-blue.svg)](https://www.gnu.org/licenses/lgpl-3.0)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![PHP Version](https://img.shields.io/badge/PHP-8.2%20%7C%208.3%20%7C%208.4%20%7C%208.5%20%7C%208.6-blue)](https://www.php.net/)
 [![Laravel](https://img.shields.io/badge/Laravel-10%20%7C%2011%20%7C%2012%20%7C%2013-red)](https://laravel.com/)
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/goopil/laravel-redis-sentinel.svg)](https://packagist.org/packages/goopil/laravel-redis-sentinel)
@@ -1186,10 +1186,9 @@ community:
 
 ## License
 
-This package is licensed under the **GNU Lesser General Public License v3.0 (LGPL-3.0)**. You are free to use it in
-commercial and non-commercial projects, modify it, and distribute your modifications, under the LGPL-3.0 conditions
-(license notice, statement of changes, and re-licensing of modifications under LGPL-3.0 when distributed).
-See [LICENSE](LICENSE) for full details.
+This package is open-sourced under the **MIT License**. See [LICENSE](LICENSE) for full details.
+
+Versions released before the relicensing were distributed under LGPL-3.0 and remain available under that license; subsequent versions are MIT.
 
 ## Support
 

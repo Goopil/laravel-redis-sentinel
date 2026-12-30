@@ -191,6 +191,6 @@ If you have questions:
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the LGPL-3.0 license.
+By contributing, you agree that your contributions will be licensed under the MIT license.
 
 Thank you for contributing! 🚀
