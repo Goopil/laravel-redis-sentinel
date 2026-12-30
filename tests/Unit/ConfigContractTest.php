@@ -2,6 +2,7 @@
 
 use Goopil\LaravelRedisSentinel\Commands\HorizonWorkerLiveness;
 use Goopil\LaravelRedisSentinel\Connectors\RedisSentinelConnector;
+use Goopil\LaravelRedisSentinel\Connectors\SentinelConfig;
 use Goopil\LaravelRedisSentinel\Exceptions\ConfigurationException;
 use Goopil\LaravelRedisSentinel\RedisSentinelManager;
 use Illuminate\Support\Arr;
@@ -13,7 +14,7 @@ use Illuminate\Support\Arr;
  * keys identically, and the documented precedence must hold.
  */
 test('service name resolves identically across every documented config shape', function (array $config, ?string $expected) {
-    expect(RedisSentinelConnector::serviceFromConfig($config))->toBe($expected);
+    expect(SentinelConfig::serviceFromConfig($config))->toBe($expected);
 })->with([
     'nested sentinel.service' => [['sentinel' => ['service' => 'nested']], 'nested'],
     'connection-level service' => [['service' => 'level'], 'level'],

@@ -3,6 +3,7 @@
 use Goopil\LaravelRedisSentinel\Connections\RedisSentinelConnection;
 use Goopil\LaravelRedisSentinel\Connectors\NodeAddressCache;
 use Goopil\LaravelRedisSentinel\Connectors\RedisSentinelConnector;
+use Goopil\LaravelRedisSentinel\Connectors\SentinelConfig;
 use Goopil\LaravelRedisSentinel\Exceptions\ConfigurationException;
 use Goopil\LaravelRedisSentinel\Exceptions\NotImplementedException;
 use Illuminate\Redis\Connections\PhpRedisConnection;
@@ -393,14 +394,24 @@ test('Sentinel readTimeout is pinned to its own sentinel.read_timeout and ignore
 });
 
 test('getSentinels rejects a non-array sentinels option', function () {
-    RedisSentinelConnector::getSentinels(['sentinels' => '127.0.0.1:26379']);
+    SentinelConfig::getSentinels(['sentinels' => '127.0.0.1:26379']);
 })->throws(ConfigurationException::class, 'The sentinels option must be an array of host/port pairs.');
 
 test('getSentinels rejects sentinels entries that are not host/port pairs', function () {
-    RedisSentinelConnector::getSentinels([
+    SentinelConfig::getSentinels([
         'sentinels' => [
             ['host' => '127.0.0.1', 'port' => 26379],
             'oops',
         ],
     ]);
 })->throws(ConfigurationException::class, 'Each configured sentinel must be a host/port pair, string given.');
+
+test('deprecated delegates still resolve config through SentinelConfig', function () {
+    $config = ['sentinel' => ['service' => 'master', 'sentinels' => [['host' => '127.0.0.1', 'port' => 26379]]]];
+
+    expect(RedisSentinelConnector::serviceFromConfig($config))
+        ->toBe(SentinelConfig::serviceFromConfig($config))
+        ->toBe('master')
+        ->and(RedisSentinelConnector::getSentinels($config))
+        ->toBe(SentinelConfig::getSentinels($config));
+});

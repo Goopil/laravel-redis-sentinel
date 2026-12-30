@@ -3,7 +3,7 @@
 namespace Goopil\LaravelRedisSentinel\Tests\Support\Toxiproxy;
 
 use Goopil\LaravelRedisSentinel\Connectors\NodeAddressCache;
-use Goopil\LaravelRedisSentinel\Connectors\RedisSentinelConnector;
+use Goopil\LaravelRedisSentinel\Connectors\SentinelConfig;
 use Goopil\LaravelRedisSentinel\RedisSentinelManager;
 use Illuminate\Redis\Connections\Connection;
 use Redis;
@@ -343,7 +343,7 @@ trait InteractsWithToxiproxy
                     'connectTimeout' => 0.2,
                 ]);
 
-                $healthy = array_filter((array) $sentinel->slaves($service), RedisSentinelConnector::isHealthyReplica(...));
+                $healthy = array_filter((array) $sentinel->slaves($service), SentinelConfig::isHealthyReplica(...));
 
                 if (count($healthy) >= 2) {
                     return;

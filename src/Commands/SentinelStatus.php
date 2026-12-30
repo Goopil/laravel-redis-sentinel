@@ -3,6 +3,7 @@
 namespace Goopil\LaravelRedisSentinel\Commands;
 
 use Goopil\LaravelRedisSentinel\Connectors\RedisSentinelConnector;
+use Goopil\LaravelRedisSentinel\Connectors\SentinelConfig;
 use Goopil\LaravelRedisSentinel\RedisSentinelManager;
 use Illuminate\Console\Command;
 use Redis;
@@ -36,27 +37,15 @@ class SentinelStatus extends Command
         $requested = (array) $this->option('connection');
         $names = $this->sentinelConnectionNames();
 
-        $missing = array_diff($requested, $names);
+        $error = $this->validationError($requested, $names);
 
-        if ($missing !== []) {
-            $this->error('Unknown or non-Sentinel connection(s): '.implode(', ', $missing));
-
-            return 1;
-        }
-
-        if ($names === []) {
-            $this->error('No Redis Sentinel connection defined in `database.redis`.');
+        if ($error !== null) {
+            $this->error($error);
 
             return 1;
         }
 
         if ($this->option('watch')) {
-            if (count($names) > 1) {
-                $this->error('Pass exactly one --connection to watch (found: '.implode(', ', $names).').');
-
-                return 1;
-            }
-
             return $this->watch((array) config('database.redis.'.$names[0]));
         }
 
@@ -86,6 +75,32 @@ class SentinelStatus extends Command
     }
 
     /**
+     * Validate the requested connections and --watch usage; null when the
+     * invocation is valid.
+     *
+     * @param  array<int, string>  $requested
+     * @param  array<int, string>  $names
+     */
+    private function validationError(array $requested, array $names): ?string
+    {
+        $missing = array_diff($requested, $names);
+
+        if ($missing !== []) {
+            return 'Unknown or non-Sentinel connection(s): '.implode(', ', $missing);
+        }
+
+        if ($names === []) {
+            return 'No Redis Sentinel connection defined in `database.redis`.';
+        }
+
+        if ($this->option('watch') && count($names) > 1) {
+            return 'Pass exactly one --connection to watch (found: '.implode(', ', $names).').';
+        }
+
+        return null;
+    }
+
+    /**
      * Render a Sentinel pub/sub event as a single console line.
      *
      * Public static so the --watch feed formatting stays testable without
@@ -112,7 +127,7 @@ class SentinelStatus extends Command
      */
     public static function connectArguments(array $config, string $host, int $port): array
     {
-        $ssl = RedisSentinelConnector::resolveSentinelSsl($config);
+        $ssl = SentinelConfig::resolveSentinelSsl($config);
 
         if ($ssl === null) {
             return [$host, $port, 3.0, null, 0, 0, null];
@@ -159,7 +174,7 @@ class SentinelStatus extends Command
     private function inspect(RedisSentinelManager $manager, string $name): array
     {
         $config = (array) config('database.redis.'.$name);
-        $service = RedisSentinelConnector::serviceFromConfig($config);
+        $service = SentinelConfig::serviceFromConfig($config);
 
         /** @var RedisSentinelConnector $connector */
         $connector = $manager->resolveConnector($name);
@@ -234,14 +249,60 @@ class SentinelStatus extends Command
      */
     private function watch(array $config): int
     {
-        // Same shape resolution the connector uses, so --watch accepts every
-        // documented sentinels form (list, sentinel.sentinels, single host)
+        $endpoint = $this->resolveWatchEndpoint($config);
+
+        if ($endpoint === null) {
+            return 1;
+        }
+
+        // Same contract as getSentinels: a bad sentinel.ssl is a configuration
+        // error, reported inline — never a plaintext fallback connection.
         try {
-            $candidates = RedisSentinelConnector::getSentinels($config);
+            $args = self::connectArguments($config, $endpoint['host'], $endpoint['port']);
+            $redis = $this->connectWatchClient($endpoint, $args);
         } catch (Throwable $exception) {
             $this->error($exception->getMessage());
 
             return 1;
+        }
+
+        // @codeCoverageIgnoreStart
+        // Blocking pub/sub: manually smoke-tested against a live Sentinel; not
+        // exercisable in-suite because subscribe() never returns until disconnect.
+        $password = (string) ($config['sentinel']['password'] ?? $config['password'] ?? '');
+
+        if ($password !== '') {
+            $redis->auth($password);
+        }
+
+        $this->info(sprintf('Watching sentinel events on %s:%d (Ctrl+C to stop).', $endpoint['host'], $endpoint['port']));
+
+        $redis->subscribe(self::EVENT_CHANNELS, function (Redis $redis, string $channel, string $message): void {
+            $this->line(self::formatEvent($channel, $message));
+        });
+
+        return 0;
+        // @codeCoverageIgnoreEnd
+    }
+
+    /**
+     * Resolve the Sentinel endpoint --watch streams from: rejects unresolvable
+     * candidates, emitting the console error itself. TLS eligibility is
+     * validated by connectArguments() in watch() — never a plaintext fallback.
+     *
+     * @param  array<string, mixed>  $config
+     * @return array{host: string, port: int}|null
+     */
+    private function resolveWatchEndpoint(array $config): ?array
+    {
+        // Same shape resolution the connector uses, so --watch accepts every
+        // documented sentinels form (list, sentinel.sentinels, single host)
+        try {
+            $candidates = SentinelConfig::getSentinels($config);
+        } catch (Throwable $exception) {
+            $this->error($exception->getMessage());
+
+            return null;
         }
 
         $host = '';
@@ -261,51 +322,37 @@ class SentinelStatus extends Command
         if ($host === '') {
             $this->error('No sentinel host configured.');
 
-            return 1;
+            return null;
         }
 
-        // Same contract as getSentinels: a bad sentinel.ssl is a configuration
-        // error, reported inline — never a plaintext fallback connection.
-        try {
-            $args = self::connectArguments($config, $host, $port);
-        } catch (Throwable $exception) {
-            $this->error($exception->getMessage());
+        return ['host' => $host, 'port' => $port];
+    }
 
-            return 1;
-        }
+    /**
+     * Connect the --watch pub/sub client, wrapping transport failures with the
+     * sentinel endpoint context the command reports inline (same contract as
+     * getSentinels — never a plaintext fallback connection).
+     *
+     * @param  array{host: string, port: int}  $endpoint
+     * @param  array<int, mixed>  $args
+     */
+    private function connectWatchClient(array $endpoint, array $args): Redis
+    {
+        $redis = new Redis;
 
         try {
-            $redis = new Redis;
             $connected = $redis->connect(...$args);
-
-            // @codeCoverageIgnoreStart
-            // Defensive: phpredis 5.x returns false instead of throwing.
-            if ($connected === false) {
-                throw new RedisException('connection refused');
-            }
-            // @codeCoverageIgnoreEnd
         } catch (RedisException $exception) {
-            $this->error(sprintf('Could not connect to sentinel %s:%d: %s', $host, $port, $exception->getMessage()));
-
-            return 1;
+            throw new RedisException(sprintf('Could not connect to sentinel %s:%d: %s', $endpoint['host'], $endpoint['port'], $exception->getMessage()));
         }
 
         // @codeCoverageIgnoreStart
-        // Blocking pub/sub: manually smoke-tested against a live Sentinel; not
-        // exercisable in-suite because subscribe() never returns until disconnect.
-        $password = (string) ($config['sentinel']['password'] ?? $config['password'] ?? '');
-
-        if ($password !== '') {
-            $redis->auth($password);
+        // Defensive: phpredis 5.x returns false instead of throwing.
+        if ($connected === false) {
+            throw new RedisException(sprintf('Could not connect to sentinel %s:%d: connection refused', $endpoint['host'], $endpoint['port']));
         }
-
-        $this->info(sprintf('Watching sentinel events on %s:%d (Ctrl+C to stop).', $args[0], $port));
-
-        $redis->subscribe(self::EVENT_CHANNELS, function (Redis $redis, string $channel, string $message): void {
-            $this->line(self::formatEvent($channel, $message));
-        });
-
-        return 0;
         // @codeCoverageIgnoreEnd
+
+        return $redis;
     }
 }

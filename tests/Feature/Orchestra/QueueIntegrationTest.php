@@ -257,7 +257,7 @@ describe('Queue Job Execution with Real Redis', function () {
             $job->handle();
         } catch (Exception $e) {
             // Expected exception on first attempt
-            expect($e->getMessage())->toBe('Simulated email sending failure');
+            expect($e->getMessage())->toBe('Simulated failure sending email to fail_test@example.com');
         }
 
         // Simulate reaching max attempts and calling failed()

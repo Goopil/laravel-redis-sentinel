@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Goopil\LaravelRedisSentinel\Concerns\EmitsWorkerEvents;
 use Goopil\LaravelRedisSentinel\Concerns\Loggable;
 use Goopil\LaravelRedisSentinel\Connectors\RedisSentinelConnector;
+use Goopil\LaravelRedisSentinel\Connectors\SentinelConfig;
 use Goopil\LaravelRedisSentinel\Events\HorizonWorkerAlive;
 use Goopil\LaravelRedisSentinel\Events\HorizonWorkerNotAlive;
 use Goopil\LaravelRedisSentinel\RedisSentinelManager;
@@ -73,7 +74,7 @@ class HorizonWorkerLiveness extends Command
         $connectionName = config('horizon.use');
         // Same resolver as the connector: nested sentinel.service first, then
         // the connection-level key (single source of truth, contract-tested).
-        $service = RedisSentinelConnector::serviceFromConfig(
+        $service = SentinelConfig::serviceFromConfig(
             (array) config(sprintf('database.redis.%s', $connectionName))
         );
         $client = config(

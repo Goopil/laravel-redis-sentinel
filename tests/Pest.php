@@ -12,7 +12,7 @@
 */
 
 use Goopil\LaravelRedisSentinel\Connections\RedisSentinelConnection;
-use Goopil\LaravelRedisSentinel\Connectors\RedisSentinelConnector;
+use Goopil\LaravelRedisSentinel\Connectors\SentinelConfig;
 use Goopil\LaravelRedisSentinel\Context\ConnectionState;
 use Goopil\LaravelRedisSentinel\Context\ExecutionContext;
 use Goopil\LaravelRedisSentinel\Tests\Support\Toxiproxy\InteractsWithToxiproxy;
@@ -106,8 +106,7 @@ function connectionState(RedisSentinelConnection $connection): ConnectionState
  */
 function sentinelNodeCacheKey(): string
 {
-    return app(RedisSentinelConnector::class)
-        ->getNodeCacheKey((array) config('database.redis.phpredis-sentinel'));
+    return SentinelConfig::getNodeCacheKey((array) config('database.redis.phpredis-sentinel'));
 }
 
 function getRedisConnection()

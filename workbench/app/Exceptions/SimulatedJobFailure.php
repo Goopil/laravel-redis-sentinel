@@ -13,6 +13,6 @@ class SimulatedJobFailure extends RuntimeException
 
     public static function forEmail(string $email): self
     {
-        return new self('Simulated email sending failure');
+        return new self("Simulated failure sending email to {$email}");
     }
 }

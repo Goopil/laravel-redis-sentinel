@@ -77,6 +77,8 @@ trait Loggable
             try {
                 report($e);
             } catch (Throwable) {
+                // Best-effort reporting: a failing exception handler must not mask the
+                // listener error logged right below.
             }
 
             $this->log('event listener failed', ['event' => get_class($event), 'error' => $e->getMessage()], 'error');
