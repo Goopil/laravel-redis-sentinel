@@ -25,6 +25,23 @@
 
 * Add PHP 8.6 support with Laravel 13 lanes ([#144](https://github.com/Goopil/laravel-redis-sentinel/issues/144)) ([39b8ecf](https://github.com/Goopil/laravel-redis-sentinel/commit/39b8ecf68d7412d7414215638879298dd809860b))
 
+## [1.13.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.12.1...1.13.0) (2026-12-30)
+
+
+### Features
+
+* **connector:** emit RedisSentinelResolutionBreakerOpen on suppressed resolutions ([86d2fe1](https://github.com/Goopil/laravel-redis-sentinel/commit/86d2fe182e4b5b8e4347fa754b1465d24353072f))
+* **connector:** emit resolution-breaker event and harden phpredis replicas compat ([#154](https://github.com/Goopil/laravel-redis-sentinel/issues/154)) ([65fa545](https://github.com/Goopil/laravel-redis-sentinel/commit/65fa5450fc495ce8806d88b68e6002428ab2bde8))
+
+
+### Bug Fixes
+
+* **connector:** prefer replicas() with slaves() fallback for phpredis compat ([9b69e02](https://github.com/Goopil/laravel-redis-sentinel/commit/9b69e02dbf5fcedc393fb076d93fb7aac56e829b))
+* **connector:** prevent recursive breaker telemetry during Sentinel outages ([f080928](https://github.com/Goopil/laravel-redis-sentinel/commit/f08092803ae96ba7b8cfbdcfa316b7217d129f45))
+* **connector:** scope breaker telemetry reentry flag to the execution context ([69a056e](https://github.com/Goopil/laravel-redis-sentinel/commit/69a056ed0b064ea2a8bcfa77ceb22e6bf4b68e86))
+* **connector:** share breaker telemetry context across connector instances ([48d51c1](https://github.com/Goopil/laravel-redis-sentinel/commit/48d51c10d92740eec53af9d6ab37ed9b5e7c47e9))
+* **release:** declare the simple release type (generic is invalid) ([ce07827](https://github.com/Goopil/laravel-redis-sentinel/commit/ce078278b9f3e1db8815ac7c7033be42a1aa6443))
+
 ## [1.10.6](https://github.com/Goopil/laravel-redis-sentinel/compare/1.10.5...1.10.6) (2026-12-12)
 
 
