@@ -1165,7 +1165,7 @@ redis-cli -h <sentinel-host> -p 26379 -a <password> sentinel replicas master
 We welcome contributions! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
 Releases follow [Semantic Versioning](https://semver.org/) and are automated with
-[semantic-release](https://github.com/semantic-release/semantic-release): `fix:` commits cut patch releases, `feat:`
+[Release Please](https://github.com/googleapis/release-please): `fix:` commits cut patch releases, `feat:`
 commits cut minor releases, and `BREAKING CHANGE` footers trigger major releases. Please follow
 [Conventional Commits](https://www.conventionalcommits.org/).
 
