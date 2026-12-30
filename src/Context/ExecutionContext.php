@@ -10,14 +10,14 @@ final class ExecutionContext implements ConnectionContext
     private static ?bool $coroutineRuntime = null;
 
     /** @var \ArrayObject<string, mixed> */
-    private \ArrayObject $fallback;
+    private readonly \ArrayObject $fallback;
 
     /**
      * Random per-instance key: spl_object_id() values are reused after GC, which
      * would let a fresh connection inherit a dead one's ConnectionState (clients,
      * stickiness) from the shared coroutine context.
      */
-    private string $token;
+    private readonly string $token;
 
     public function __construct()
     {
@@ -27,10 +27,8 @@ final class ExecutionContext implements ConnectionContext
 
     public static function inCoroutine(): bool
     {
-        if (self::$coroutineRuntime === null) {
-            self::$coroutineRuntime = class_exists(Coroutine::class)
-                || class_exists(\OpenSwoole\Coroutine::class);
-        }
+        self::$coroutineRuntime ??= class_exists(Coroutine::class)
+            || class_exists(\OpenSwoole\Coroutine::class);
 
         if (! self::$coroutineRuntime) {
             return false;

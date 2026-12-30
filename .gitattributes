@@ -20,6 +20,8 @@ phpunit.xml export-ignore
 phpstan.neon export-ignore
 phpstan-stubs.php export-ignore
 pint.json export-ignore
+rector.php export-ignore
+rector-downgrade.php export-ignore
 composer.lock export-ignore
 
 .github export-ignore

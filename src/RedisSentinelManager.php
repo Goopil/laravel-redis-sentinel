@@ -92,7 +92,7 @@ class RedisSentinelManager extends RedisManager
     {
         if (isset($this->config['clusters'][$normalizedName])) {
             return $this->connectorFor($clientDriver)->connectToCluster(
-                array_map(fn ($config) => $this->parseConnectionConfiguration($config), $this->config['clusters'][$normalizedName]),
+                array_map($this->parseConnectionConfiguration(...), $this->config['clusters'][$normalizedName]),
                 $this->config['clusters']['options'] ?? [],
                 $this->config['options'] ?? []
             );
@@ -158,11 +158,9 @@ class RedisSentinelManager extends RedisManager
 
     protected function isHorizonContext(): bool
     {
-        if ($this->isHorizonContext === null) {
-            $this->isHorizonContext = isset($this->app['config']) &&
-                class_exists(self::HORIZON_REDIS_CONNECTOR) &&
-                $this->app['config']->get('horizon.driver') === 'phpredis-sentinel';
-        }
+        $this->isHorizonContext ??= isset($this->app['config']) &&
+            class_exists(self::HORIZON_REDIS_CONNECTOR) &&
+            $this->app['config']->get('horizon.driver') === 'phpredis-sentinel';
 
         return $this->isHorizonContext;
     }

@@ -9,6 +9,9 @@ composer test                 # Run all tests (vendor/bin/pest)
 composer test:coverage        # Tests + coverage, min 70%
 composer lint                 # Pint check (does not modify)
 composer format               # Pint auto-fix
+composer rector               # Rector apply (PHP 8.2 idioms, src/)
+composer rector:check         # Rector dry-run — fails if src/ drifts from 8.2 idioms
+composer rector:downgrade     # Rector downgrade probe to PHP 8.2 (mutates src/, use in CI with git diff)
 
 vendor/bin/pest tests/Unit/NodeAddressCacheTest.php          # Single file
 vendor/bin/pest --filter=testName                            # Single test

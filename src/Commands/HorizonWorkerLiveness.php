@@ -49,8 +49,8 @@ class HorizonWorkerLiveness extends Command
     public function handle(): int
     {
         $checks = [
-            'sentinel' => $this->laravel->call([$this, 'checkSentinel']),
-            'connection' => $this->laravel->call([$this, 'checkConnection']),
+            'sentinel' => $this->laravel->call($this->checkSentinel(...)),
+            'connection' => $this->laravel->call($this->checkConnection(...)),
             'ready' => $this->call('horizon:ready'),
         ];
 

@@ -51,6 +51,12 @@ jobs:
       - name: Execute static analysis
         run: composer run stan
 
+      - name: Rector upgrade check
+        run: composer run rector:check
+
+      - name: Rector downgrade check
+        run: composer run rector:downgrade && git diff --exit-code -- src
+
   security-audit:
     runs-on: ubuntu-latest
     timeout-minutes: 15
