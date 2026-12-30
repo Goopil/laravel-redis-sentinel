@@ -2,23 +2,21 @@
 
 use Goopil\LaravelRedisSentinel\Connectors\NodeAddressCache;
 use Goopil\LaravelRedisSentinel\Connectors\RedisSentinelConnector;
-use Goopil\LaravelRedisSentinel\Context\ConnectionContext;
-use Goopil\LaravelRedisSentinel\Context\ExecutionContext;
 use Goopil\LaravelRedisSentinel\Events\RedisSentinelResolutionBreakerOpen;
 use Goopil\LaravelRedisSentinel\Exceptions\ConfigurationException;
 use Illuminate\Support\Facades\Event;
 
 const BREAKER_TEST_HOST = '127.0.0.1';
 
-function breakerConnector(int &$calls, int $failuresBeforeSuccess = PHP_INT_MAX, ?ConnectionContext $context = null): RedisSentinelConnector
+function breakerConnector(int &$calls, int $failuresBeforeSuccess = PHP_INT_MAX): RedisSentinelConnector
 {
     // failuresBeforeSuccess defaults to PHP_INT_MAX so the connector never succeeds (all Sentinels unreachable);
     // a positive value fails that many resolutions before returning a working Sentinel.
-    return new class($calls, $failuresBeforeSuccess, $context) extends RedisSentinelConnector
+    return new class($calls, $failuresBeforeSuccess) extends RedisSentinelConnector
     {
-        public function __construct(public int &$calls, public int $failuresBeforeSuccess, ?ConnectionContext $context)
+        public function __construct(public int &$calls, public int $failuresBeforeSuccess)
         {
-            parent::__construct(app(NodeAddressCache::class), app('config'), $context);
+            parent::__construct(app(NodeAddressCache::class), app('config'));
         }
 
         public function getMasterAddress(array $config, bool $refresh = false): array
@@ -187,29 +185,27 @@ test('a listener re-entering the open breaker does not re-emit telemetry', funct
         ->and($calls)->toBe(2);
 });
 
-test('an independent execution context re-entering the open breaker emits its own telemetry', function () {
+test('a fresh connector instance re-entering from the same call stack is suppressed', function () {
+    // Real-world shape of the original recursion bug: the listener resolves
+    // through the Redis manager, whose bind() registration news up a FRESH
+    // connector for every resolution. Same process, same execution context —
+    // the in-flight flag must be shared across connector instances or each
+    // nested connector re-emits and the dispatch recurses until exhaustion.
     $calls = 0;
     $config = ['sentinel' => ['service' => 'master', 'host' => BREAKER_TEST_HOST]];
-    $bEntered = false;
-    $emissionsFromB = 0;
+    $emissions = 0;
 
     $connectorA = breakerConnector($calls);
-    // Stands in for a concurrent coroutine in a Swoole worker: own execution
-    // context, while breaker state stays shared across the worker (by design).
-    $connectorB = breakerConnector($calls, PHP_INT_MAX, new ExecutionContext);
+    $connectorB = breakerConnector($calls);
 
-    Event::listen(RedisSentinelResolutionBreakerOpen::class, function () use ($connectorB, $config, &$bEntered, &$emissionsFromB) {
-        if (! $bEntered) {
-            // A's telemetry dispatch re-enters the open breaker from another
-            // execution context; under per-process suppression B stays silent.
-            $bEntered = true;
+    Event::listen(RedisSentinelResolutionBreakerOpen::class, function () use ($connectorB, $config, &$emissions) {
+        $emissions++;
 
+        if ($emissions === 1) {
             try {
                 $connectorB->getMasterAddress($config);
             } catch (Throwable) {
             }
-        } else {
-            $emissionsFromB++;
         }
     });
 
@@ -220,9 +216,8 @@ test('an independent execution context re-entering the open breaker emits its ow
         }
     }
 
-    // Call 1 opens the breaker (2 resolution attempts); call 2 and B's reentry
-    // fast-fail through the guard without reaching Sentinel — only B's
-    // telemetry is independent, the shared breaker still suppresses attempts.
-    expect($emissionsFromB)->toBe(1)
+    // Call 1 opens the breaker (2 resolution attempts); call 2 is suppressed
+    // and emits once; B's nested guard must NOT emit again.
+    expect($emissions)->toBe(1)
         ->and($calls)->toBe(2);
 });

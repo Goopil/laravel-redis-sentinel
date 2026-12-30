@@ -52,13 +52,14 @@ class RedisSentinelConnector extends PhpRedisConnector
     private static array $resolutionBreakers = [];
 
     /**
-     * Execution-context store for the telemetry reentry flag. Under Swoole/
-     * OpenSwoole, coroutine storage scopes the flag to the current coroutine:
-     * a concurrent coroutine resolving the same open breaker must emit its own
-     * telemetry instead of inheriting the first one's in-flight flag. Outside
-     * coroutines the fallback is per-connector, i.e. per request.
+     * Execution-context store for the telemetry reentry flag, shared by every
+     * connector instance (the manager's bind() registration news one up per
+     * resolution, so per-instance stores could not see each other's flag and a
+     * manager-reentrant listener would recurse). ExecutionContext scopes the
+     * flag per coroutine under Swoole/OpenSwoole via coroutine storage, and to
+     * the process otherwise — the same-context suppression both cases need.
      */
-    private ?ConnectionContext $context = null;
+    private static ?ConnectionContext $telemetryContext = null;
 
     /**
      * Test-only seam: forces the coroutine branch of buildClientConfig() without
@@ -66,11 +67,10 @@ class RedisSentinelConnector extends PhpRedisConnector
      */
     public static bool $forceCoroutineDetection = false;
 
-    public function __construct(NodeAddressCache $masterCache, ConfigRepository $config, ?ConnectionContext $context = null)
+    public function __construct(NodeAddressCache $masterCache, ConfigRepository $config)
     {
         $this->masterCache = $masterCache;
         $this->config = $config;
-        $this->context = $context;
 
         $this->setRetryLimit(SentinelConfig::resolveRetryInt($config->get('phpredis-sentinel.retry.sentinel.attempts'), $this->retryLimit))
             ->setRetryDelay(SentinelConfig::resolveRetryInt($config->get('phpredis-sentinel.retry.sentinel.delay'), $this->retryDelay))
@@ -502,9 +502,9 @@ class RedisSentinelConnector extends PhpRedisConnector
         }
     }
 
-    private function telemetryContext(): ConnectionContext
+    private static function telemetryContext(): ConnectionContext
     {
-        return $this->context ??= new ExecutionContext;
+        return self::$telemetryContext ??= new ExecutionContext;
     }
 
     private function recordSentinelFailure(string $key, Throwable $exception): void
