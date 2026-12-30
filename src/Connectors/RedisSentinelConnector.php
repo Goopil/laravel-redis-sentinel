@@ -130,28 +130,7 @@ class RedisSentinelConnector extends PhpRedisConnector
 
         $key = SentinelConfig::getNodeCacheKey($config);
 
-        $this->guardSentinelResolution($key);
-
-        return $this->retryOnFailure(
-            function () use ($config, $key) {
-                $this->guardSentinelResolution($key);
-
-                try {
-                    $instance = $this->connectToSentinel($config);
-                } catch (Throwable $e) {
-                    $this->recordSentinelFailure($key, $e);
-
-                    throw $e;
-                }
-
-                $this->recordSentinelSuccess($key);
-
-                return $instance;
-            },
-            onFail: $this->onSentinelFail($service, 'connectToSentinel'),
-            onReconnect: $this->onSentinelReconnect($service, 'connectToSentinel'),
-            onMaxFail: $this->onSentinelMaxFail($service, 'connectToSentinel')
-        );
+        return $this->resolveViaSentinel($service, 'connectToSentinel', $key, fn () => $this->connectToSentinel($config));
     }
 
     /**
@@ -236,29 +215,17 @@ class RedisSentinelConnector extends PhpRedisConnector
 
         $key = SentinelConfig::getNodeCacheKey($config);
 
-        $this->guardSentinelResolution($key);
-
-        ['ip' => $ip, 'port' => $port] = $this->retryOnFailure(
-            function () use ($config, $service, $key) {
-                $this->guardSentinelResolution($key);
-
-                try {
-                    if ($master = $this->connectToSentinel($config)->master($service)) {
-                        $this->recordSentinelSuccess($key);
-
-                        return $master;
-                    }
-
-                    throw new RedisException(sprintf("No master found for service '%s'.", $service));
-                } catch (Throwable $e) {
-                    $this->recordSentinelFailure($key, $e);
-
-                    throw $e;
+        ['ip' => $ip, 'port' => $port] = $this->resolveViaSentinel(
+            $service,
+            'getMasterAddress',
+            $key,
+            function () use ($config, $service) {
+                if ($master = $this->connectToSentinel($config)->master($service)) {
+                    return $master;
                 }
+
+                throw new RedisException(sprintf("No master found for service '%s'.", $service));
             },
-            onFail: $this->onSentinelFail($service, 'getMasterAddress'),
-            onReconnect: $this->onSentinelReconnect($service, 'getMasterAddress'),
-            onMaxFail: $this->onSentinelMaxFail($service, 'getMasterAddress')
         );
 
         $this->masterCache->set(SentinelConfig::getNodeCacheKey($config), $ip, $port);
@@ -287,31 +254,19 @@ class RedisSentinelConnector extends PhpRedisConnector
         if (empty($replicas)) {
             $key = SentinelConfig::getNodeCacheKey($config);
 
-            $this->guardSentinelResolution($key);
+            $slaves = $this->resolveViaSentinel(
+                $service,
+                'getReplicaAddress',
+                $key,
+                function () use ($config, $service) {
+                    $result = $this->connectToSentinel($config)->slaves($service);
 
-            $slaves = $this->retryOnFailure(
-                function () use ($config, $service, $key) {
-                    $this->guardSentinelResolution($key);
-
-                    try {
-                        $result = $this->connectToSentinel($config)->slaves($service);
-
-                        if ($result === false) {
-                            throw new RedisException(sprintf("No replicas found for service '%s'.", $service));
-                        }
-
-                        $this->recordSentinelSuccess($key);
-
-                        return $result;
-                    } catch (Throwable $e) {
-                        $this->recordSentinelFailure($key, $e);
-
-                        throw $e;
+                    if ($result === false) {
+                        throw new RedisException(sprintf("No replicas found for service '%s'.", $service));
                     }
+
+                    return $result;
                 },
-                onFail: $this->onSentinelFail($service, 'getReplicaAddress'),
-                onReconnect: $this->onSentinelReconnect($service, 'getReplicaAddress'),
-                onMaxFail: $this->onSentinelMaxFail($service, 'getReplicaAddress')
             );
 
             // Filter healthy replicas
@@ -429,6 +384,41 @@ class RedisSentinelConnector extends PhpRedisConnector
     protected function isRetryableException(Throwable $exception): bool
     {
         return true;
+    }
+
+    /**
+     * Shared Sentinel resolution path: the breaker is guarded outside and inside
+     * the retry loop, resolutions are recorded in the breaker, and failures are
+     * retried with the Sentinel event/log callbacks.
+     *
+     * @param  (Closure(): mixed)  $fetch
+     *
+     * @throws Throwable
+     */
+    private function resolveViaSentinel(string $service, string $method, string $key, Closure $fetch): mixed
+    {
+        $this->guardSentinelResolution($key);
+
+        return $this->retryOnFailure(
+            function () use ($fetch, $key) {
+                $this->guardSentinelResolution($key);
+
+                try {
+                    $result = $fetch();
+
+                    $this->recordSentinelSuccess($key);
+
+                    return $result;
+                } catch (Throwable $e) {
+                    $this->recordSentinelFailure($key, $e);
+
+                    throw $e;
+                }
+            },
+            onFail: $this->onSentinelFail($service, $method),
+            onReconnect: $this->onSentinelReconnect($service, $method),
+            onMaxFail: $this->onSentinelMaxFail($service, $method),
+        );
     }
 
     private function guardSentinelResolution(string $key): void
