@@ -50,6 +50,24 @@ test('sentinel:status exits 1 and reports the error when sentinel is unreachable
         ->and($output)->not->toContain('Stack trace');
 });
 
+test('sentinel:status reports a connection without a service name as an error', function () {
+    config([
+        'database.redis.phpredis-sentinel' => [
+            'client' => 'phpredis-sentinel',
+            'sentinel' => [
+                'host' => '127.0.0.1',
+                'port' => 26379,
+            ],
+        ],
+    ]);
+
+    $status = Artisan::call('sentinel:status', ['--connection' => ['phpredis-sentinel']]);
+    $output = Artisan::output();
+
+    expect($status)->toBe(1)
+        ->and($output)->toContain("No service name has been specified for the Redis Sentinel connection 'phpredis-sentinel'");
+});
+
 test('sentinel:status rejects unknown or non-sentinel connection names', function () {
     $status = Artisan::call('sentinel:status', ['--connection' => ['does-not-exist']]);
     $output = Artisan::output();

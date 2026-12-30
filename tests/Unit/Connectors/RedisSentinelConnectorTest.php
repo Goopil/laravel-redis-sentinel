@@ -62,6 +62,28 @@ test('createSentinel throws RedisException if sentinel config is missing', funct
     $connector->createSentinel('my-sentinel');
 })->throws(RedisException::class, 'No sentinel config');
 
+test('getMasterAddress and getReplicaAddress refuse a config without a service name', function () {
+    $connector = new class(app(NodeAddressCache::class), app('config')) extends RedisSentinelConnector
+    {
+        public function masterAddress(array $config): array
+        {
+            return $this->getMasterAddress($config);
+        }
+
+        public function replicaAddress(array $config): array
+        {
+            return $this->getReplicaAddress($config);
+        }
+    };
+
+    $config = ['sentinel' => ['host' => CONNECTOR_TEST_HOST]];
+
+    expect(fn () => $connector->masterAddress($config))
+        ->toThrow(ConfigurationException::class, 'No service name has been specified for the Redis Sentinel connection.')
+        ->and(fn () => $connector->replicaAddress($config))
+        ->toThrow(ConfigurationException::class, 'No service name has been specified for the Redis Sentinel connection.');
+});
+
 test('connect preserves merged options across reconnects', function () {
     $connector = new class(app(NodeAddressCache::class), app('config')) extends RedisSentinelConnector
     {
