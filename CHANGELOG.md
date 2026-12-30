@@ -1,3 +1,11 @@
+## [1.12.1](https://github.com/Goopil/laravel-redis-sentinel/compare/1.12.0...1.12.1) (2026-12-30)
+
+### Bug Fixes
+
+* make boolean retry config fall back to the default ([3052ac1](https://github.com/Goopil/laravel-redis-sentinel/commit/3052ac1b8f20a5c1d456e205711b8f4a0e4a472b))
+* reconcile retry-message contract and --watch error context after [#148](https://github.com/Goopil/laravel-redis-sentinel/issues/148) merge ([d838540](https://github.com/Goopil/laravel-redis-sentinel/commit/d83854049a7b1e8523c537449531dacf2579bec0))
+* restore imports and PHPStan annotations lost in the refactor ([6bf30c9](https://github.com/Goopil/laravel-redis-sentinel/commit/6bf30c90e047bdfb415e251031ac90f33e709397))
+
 # [1.12.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.11.0...1.12.0) (2026-12-29)
 
 ### Bug Fixes
