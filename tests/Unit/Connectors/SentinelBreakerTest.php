@@ -151,3 +151,36 @@ test('a breaker-suppressed resolution emits exactly one breaker-open event', fun
         && $event->context === 'getMasterAddress'
         && $event->exception instanceof ConfigurationException);
 });
+
+test('a listener re-entering the open breaker does not re-emit telemetry', function () {
+    $calls = 0;
+    $connector = breakerConnector($calls);
+    $config = ['sentinel' => ['service' => 'master', 'host' => BREAKER_TEST_HOST]];
+    $emissions = 0;
+    $reentries = 0;
+
+    // Real dispatcher: a synchronous listener that touches the same unresolved
+    // connection re-enters the open breaker through a fresh resolution attempt;
+    // it must not re-emit telemetry, or recursion only ends at memory exhaustion.
+    Event::listen(RedisSentinelResolutionBreakerOpen::class, function () use ($connector, $config, &$emissions, &$reentries) {
+        $emissions++;
+
+        if (++$reentries < 3) {
+            try {
+                $connector->getMasterAddress($config);
+            } catch (Throwable) {
+                // The reentrant resolution fails like any other; irrelevant here.
+            }
+        }
+    });
+
+    foreach ([1, 2] as $i) {
+        try {
+            $connector->getMasterAddress($config);
+        } catch (Throwable) {
+        }
+    }
+
+    expect($emissions)->toBe(1)
+        ->and($calls)->toBe(2);
+});

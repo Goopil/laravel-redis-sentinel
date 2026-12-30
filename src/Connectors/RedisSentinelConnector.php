@@ -51,6 +51,18 @@ class RedisSentinelConnector extends PhpRedisConnector
     private static array $resolutionBreakers = [];
 
     /**
+     * Per-breaker reentry flag for the telemetry emit path: a synchronous
+     * listener (or a Redis-backed log channel) resolving the same unresolved
+     * connection re-enters this guard while the breaker is still open; without
+     * the flag each re-entry emits telemetry again and recursion only ends at
+     * memory exhaustion. Cleared in finally so independent commands (and other
+     * coroutines) keep receiving telemetry.
+     *
+     * @var array<string, true>
+     */
+    private static array $breakerTelemetryInFlight = [];
+
+    /**
      * Test-only seam: forces the coroutine branch of buildClientConfig() without
      * a running Swoole/OpenSwoole runtime. Must remain false in production.
      */
@@ -462,14 +474,20 @@ class RedisSentinelConnector extends PhpRedisConnector
         $lastException = $breaker['lastException'];
 
         if ($lastException !== null) {
-            if ($emit) {
-                $this->dispatchSafely(new RedisSentinelResolutionBreakerOpen($service, $lastException, $method));
+            if ($emit && ! isset(self::$breakerTelemetryInFlight[$key])) {
+                self::$breakerTelemetryInFlight[$key] = true;
 
-                $this->log($method.' - resolution suppressed by breaker', [
-                    'service' => $service,
-                    'method' => $method,
-                    'reason' => $lastException->getMessage(),
-                ], 'warning');
+                try {
+                    $this->dispatchSafely(new RedisSentinelResolutionBreakerOpen($service, $lastException, $method));
+
+                    $this->log($method.' - resolution suppressed by breaker', [
+                        'service' => $service,
+                        'method' => $method,
+                        'reason' => $lastException->getMessage(),
+                    ], 'warning');
+                } finally {
+                    unset(self::$breakerTelemetryInFlight[$key]);
+                }
             }
 
             throw $lastException;
