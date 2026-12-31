@@ -1,30 +1,3 @@
-## [1.12.1](https://github.com/Goopil/laravel-redis-sentinel/compare/1.12.0...1.12.1) (2026-12-30)
-
-### Bug Fixes
-
-* make boolean retry config fall back to the default ([3052ac1](https://github.com/Goopil/laravel-redis-sentinel/commit/3052ac1b8f20a5c1d456e205711b8f4a0e4a472b))
-* reconcile retry-message contract and --watch error context after [#148](https://github.com/Goopil/laravel-redis-sentinel/issues/148) merge ([d838540](https://github.com/Goopil/laravel-redis-sentinel/commit/d83854049a7b1e8523c537449531dacf2579bec0))
-* restore imports and PHPStan annotations lost in the refactor ([6bf30c9](https://github.com/Goopil/laravel-redis-sentinel/commit/6bf30c90e047bdfb415e251031ac90f33e709397))
-
-# [1.12.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.11.0...1.12.0) (2026-12-29)
-
-### Bug Fixes
-
-* **probes:** log Horizon liveness check failures at error level ([c4d228d](https://github.com/Goopil/laravel-redis-sentinel/commit/c4d228ded2561342abbd686ca91491995249d531))
-
-### Features
-
-* apply audit fixes across connector, read splitting, probes and commands ([#148](https://github.com/Goopil/laravel-redis-sentinel/issues/148)) ([65b9376](https://github.com/Goopil/laravel-redis-sentinel/commit/65b93767ab4f2c9ccbcad8be3d9ee476bb352b72))
-* **commands:** support TLS sentinels in sentinel:status --watch ([00ed73a](https://github.com/Goopil/laravel-redis-sentinel/commit/00ed73aa54dfe305e11d30ae92fc81e5fc67a1eb))
-* **connector:** pass through Laravel client options (ACL username, serializer, compression) to data clients ([132bcc0](https://github.com/Goopil/laravel-redis-sentinel/commit/132bcc0975a4bc79219d5d0e0f6c188b317789de))
-* **splitting:** route geospatial, lpos, time and dbsize reads to replicas ([ab4b511](https://github.com/Goopil/laravel-redis-sentinel/commit/ab4b5119f94cb31a30fbbab7269a5dcc29af44db))
-
-# [1.11.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.10.6...1.11.0) (2026-12-19)
-
-### Features
-
-* Add PHP 8.6 support with Laravel 13 lanes ([#144](https://github.com/Goopil/laravel-redis-sentinel/issues/144)) ([39b8ecf](https://github.com/Goopil/laravel-redis-sentinel/commit/39b8ecf68d7412d7414215638879298dd809860b))
-
 ## [1.14.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.13.0...1.14.0) (2026-12-30)
 
 
@@ -159,6 +132,33 @@
 * **connector:** share breaker telemetry context across connector instances ([48d51c1](https://github.com/Goopil/laravel-redis-sentinel/commit/48d51c10d92740eec53af9d6ab37ed9b5e7c47e9))
 * **release:** declare the simple release type (generic is invalid) ([ce07827](https://github.com/Goopil/laravel-redis-sentinel/commit/ce078278b9f3e1db8815ac7c7033be42a1aa6443))
 
+## [1.12.1](https://github.com/Goopil/laravel-redis-sentinel/compare/1.12.0...1.12.1) (2026-12-30)
+
+### Bug Fixes
+
+* make boolean retry config fall back to the default ([3052ac1](https://github.com/Goopil/laravel-redis-sentinel/commit/3052ac1b8f20a5c1d456e205711b8f4a0e4a472b))
+* reconcile retry-message contract and --watch error context after [#148](https://github.com/Goopil/laravel-redis-sentinel/issues/148) merge ([d838540](https://github.com/Goopil/laravel-redis-sentinel/commit/d83854049a7b1e8523c537449531dacf2579bec0))
+* restore imports and PHPStan annotations lost in the refactor ([6bf30c9](https://github.com/Goopil/laravel-redis-sentinel/commit/6bf30c90e047bdfb415e251031ac90f33e709397))
+
+## [1.12.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.11.0...1.12.0) (2026-12-29)
+
+### Bug Fixes
+
+* **probes:** log Horizon liveness check failures at error level ([c4d228d](https://github.com/Goopil/laravel-redis-sentinel/commit/c4d228ded2561342abbd686ca91491995249d531))
+
+### Features
+
+* apply audit fixes across connector, read splitting, probes and commands ([#148](https://github.com/Goopil/laravel-redis-sentinel/issues/148)) ([65b9376](https://github.com/Goopil/laravel-redis-sentinel/commit/65b93767ab4f2c9ccbcad8be3d9ee476bb352b72))
+* **commands:** support TLS sentinels in sentinel:status --watch ([00ed73a](https://github.com/Goopil/laravel-redis-sentinel/commit/00ed73aa54dfe305e11d30ae92fc81e5fc67a1eb))
+* **connector:** pass through Laravel client options (ACL username, serializer, compression) to data clients ([132bcc0](https://github.com/Goopil/laravel-redis-sentinel/commit/132bcc0975a4bc79219d5d0e0f6c188b317789de))
+* **splitting:** route geospatial, lpos, time and dbsize reads to replicas ([ab4b511](https://github.com/Goopil/laravel-redis-sentinel/commit/ab4b5119f94cb31a30fbbab7269a5dcc29af44db))
+
+## [1.11.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.10.6...1.11.0) (2026-12-19)
+
+### Features
+
+* Add PHP 8.6 support with Laravel 13 lanes ([#144](https://github.com/Goopil/laravel-redis-sentinel/issues/144)) ([39b8ecf](https://github.com/Goopil/laravel-redis-sentinel/commit/39b8ecf68d7412d7414215638879298dd809860b))
+
 ## [1.10.6](https://github.com/Goopil/laravel-redis-sentinel/compare/1.10.5...1.10.6) (2026-12-12)
 
 
@@ -201,14 +201,14 @@
 
 * sentinel:status honors global database.redis.client in detection ([1673cb4](https://github.com/Goopil/laravel-redis-sentinel/commit/1673cb468deb3fcd4112e3d7a772f6dc95ef46b4))
 
-# [1.10.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.9.0...1.10.0) (2026-09-06)
+## [1.10.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.9.0...1.10.0) (2026-09-06)
 
 
 ### Features
 
 * sentinel:status command (fleet topology + --watch event feed) ([#113](https://github.com/Goopil/laravel-redis-sentinel/issues/113)) ([7de3d36](https://github.com/Goopil/laravel-redis-sentinel/commit/7de3d3657a96a2a34133192d85d0103055aaefb7))
 
-# [1.9.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.8.8...1.9.0) (2026-09-05)
+## [1.9.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.8.8...1.9.0) (2026-09-05)
 
 
 ### Features
@@ -271,7 +271,7 @@
 
 * keep operational command families off the replicas ([#95](https://github.com/Goopil/laravel-redis-sentinel/issues/95)) ([d71eeaf](https://github.com/Goopil/laravel-redis-sentinel/commit/d71eeaf18947958ead887ab95566c1ce9d3b447a))
 
-# [1.8.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.7.1...1.8.0) (2026-09-04)
+## [1.8.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.7.1...1.8.0) (2026-09-04)
 
 
 ### Features
@@ -285,7 +285,7 @@
 
 * isolate Sentinel node timeouts from the data connection timeouts ([#88](https://github.com/Goopil/laravel-redis-sentinel/issues/88)) ([88e4e7e](https://github.com/Goopil/laravel-redis-sentinel/commit/88e4e7ef1c9b919e79bc73eae9c338968156d229))
 
-# [1.7.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.6.3...1.7.0) (2026-09-03)
+## [1.7.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.6.3...1.7.0) (2026-09-03)
 
 
 ### Bug Fixes
@@ -320,7 +320,7 @@
 
 * neutralize parent command() retry and reconnect side effects ([#78](https://github.com/Goopil/laravel-redis-sentinel/issues/78)) ([e3a1320](https://github.com/Goopil/laravel-redis-sentinel/commit/e3a1320a44df1fcd863ba2bbcdc1246c8703141a))
 
-# [1.6.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.5.2...1.6.0) (2026-09-02)
+## [1.6.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.5.2...1.6.0) (2026-09-02)
 
 
 ### Features
@@ -344,7 +344,7 @@
 * default read_timeout to 60s to prevent indefinite hangs on half-open sockets ([#70](https://github.com/Goopil/laravel-redis-sentinel/issues/70)) ([bd225b2](https://github.com/Goopil/laravel-redis-sentinel/commit/bd225b272211b99d4b815f0988a5fb58cb8342f7))
 * exclude replicas with a disconnected master link from read routing ([#71](https://github.com/Goopil/laravel-redis-sentinel/issues/71)) ([a1fe7ac](https://github.com/Goopil/laravel-redis-sentinel/commit/a1fe7ac33454ba7bf22b642b58cbcd60cabea506))
 
-# [1.5.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.4.0...1.5.0) (2026-09-01)
+## [1.5.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.4.0...1.5.0) (2026-09-01)
 
 
 ### Bug Fixes
@@ -389,7 +389,7 @@
 
 * make read-only command list configurable ([367350a](https://github.com/Goopil/laravel-redis-sentinel/commit/367350a376d34f32449aec08d2a5e58201a22f8a))
 
-# [1.4.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.3.0...1.4.0) (2026-08-31)
+## [1.4.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.3.0...1.4.0) (2026-08-31)
 
 
 ### Features
@@ -397,7 +397,7 @@
 * add valkey test bench for wire compatibility ([#44](https://github.com/Goopil/laravel-redis-sentinel/issues/44)) ([12225d8](https://github.com/Goopil/laravel-redis-sentinel/commit/12225d87d20527dab70a9992815628266f6bc6e4)), closes [#5](https://github.com/Goopil/laravel-redis-sentinel/issues/5) [#5](https://github.com/Goopil/laravel-redis-sentinel/issues/5) [#5](https://github.com/Goopil/laravel-redis-sentinel/issues/5) [#5](https://github.com/Goopil/laravel-redis-sentinel/issues/5) [#4](https://github.com/Goopil/laravel-redis-sentinel/issues/4)
 * emit worker lifecycle events in Horizon probe commands ([#43](https://github.com/Goopil/laravel-redis-sentinel/issues/43)) ([bb48f21](https://github.com/Goopil/laravel-redis-sentinel/commit/bb48f21ca27c96d13276cd0dc4bde6bd22d72ffe)), closes [#4](https://github.com/Goopil/laravel-redis-sentinel/issues/4) [#4](https://github.com/Goopil/laravel-redis-sentinel/issues/4) [#4](https://github.com/Goopil/laravel-redis-sentinel/issues/4) [#4](https://github.com/Goopil/laravel-redis-sentinel/issues/4)
 
-# [1.3.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.2.5...1.3.0) (2026-08-31)
+## [1.3.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.2.5...1.3.0) (2026-08-31)
 
 
 ### Features
@@ -440,14 +440,14 @@
 
 * harden replicas random selection ([#22](https://github.com/Goopil/laravel-redis-sentinel/issues/22)) ([70abf74](https://github.com/Goopil/laravel-redis-sentinel/commit/70abf7466358566c68d380b91c9ff1d45c613c60))
 
-# [1.2.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.1.0...1.2.0) (2026-05-21)
+## [1.2.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.1.0...1.2.0) (2026-05-21)
 
 
 ### Features
 
 * allow disabling redis connection override ([#23](https://github.com/Goopil/laravel-redis-sentinel/issues/23)) ([5a4788c](https://github.com/Goopil/laravel-redis-sentinel/commit/5a4788c442755e36f19fa2f5a078caf11b54ee29))
 
-# [1.1.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.0.1...1.1.0) (2026-02-21)
+## [1.1.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.0.1...1.1.0) (2026-02-21)
 
 
 ### Features
@@ -461,7 +461,7 @@
 
 * partial npm audit fix ([c471389](https://github.com/Goopil/laravel-redis-sentinel/commit/c471389bb3dead25629dd1d2a110c9ca3a125c99))
 
-# 1.0.0 (2026-01-12)
+## 1.0.0 (2026-01-12)
 
 
 ### Bug Fixes
