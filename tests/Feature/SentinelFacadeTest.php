@@ -65,6 +65,11 @@ test('the proxy forwards masters() without injecting the service', function () {
 });
 
 test('an explicit service argument is honored instead of injected', function () {
+    // A configured service that does not exist makes the discriminator real:
+    // if the proxy injected or replaced the argument, this call could not
+    // resolve the real master.
+    config()->set('database.redis.phpredis-sentinel.sentinel.service', 'other-service');
+
     expect(Sentinel::connection('phpredis-sentinel')->master('master')['ip'] ?? null)->toBe('127.0.0.1');
 });
 
