@@ -568,12 +568,12 @@ $topology = Sentinel::connection();          // defaults to the `default` connec
 $topology = Sentinel::connection('other');   // or an explicit connection name
 
 $topology->master();      // current master address and flags
-$topology->replicas();    // replicas of the monitored service
+$topology->slaves();   // replicas of the monitored service
 $topology->sentinels();   // peer Sentinel instances
 $topology->ckquorum();    // is the quorum reachable?
 $topology->ping();        // service-less calls pass through unchanged
 
-// Everything else forwards verbatim: failover(), reset(), myid(), ...
+// Service-aware calls (master, slaves, sentinels, ckquorum, failover, reset...) get the service injected; everything else forwards verbatim: masters(), ping(), myid(), flushconfig(), ...
 // The client is created lazily and never recreated — create a new proxy
 // rather than caching one across requests (Octane and queue workers included).
 ```
