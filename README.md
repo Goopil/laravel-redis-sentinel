@@ -23,6 +23,7 @@ managing Sentinel-specific logic.
 - [TLS](#tls)
 - [Read/Write Splitting](#readwrite-splitting)
 - [Usage Examples](#usage-examples)
+  - [Sentinel Facade](#sentinel-facade)
 - [Laravel Octane Support](#laravel-octane-support)
 - [Horizon Integration](#horizon-integration)
 - [Kubernetes Deployment](#kubernetes-deployment)
@@ -552,6 +553,35 @@ $redis->pipeline(function ($pipe) {
     $pipe->set('key3', 'value3');
 });
 ```
+
+### Sentinel Facade
+
+`Sentinel::connection()` returns a handle on the Sentinel client backing a
+connection, using the same resolution path as the runtime (retry and breaker
+included). The service name is injected automatically; the full phpredis
+`RedisSentinel` API is forwarded.
+
+```php
+use Goopil\LaravelRedisSentinel\Facades\Sentinel;
+
+$topology = Sentinel::connection();          // defaults to the `default` connection
+$topology = Sentinel::connection('other');   // or an explicit connection name
+
+$topology->master();      // current master address and flags
+$topology->replicas();    // replicas of the monitored service
+$topology->sentinels();   // peer Sentinel instances
+$topology->ckquorum();    // is the quorum reachable?
+$topology->ping();        // service-less calls pass through unchanged
+
+// Everything else forwards verbatim: failover(), reset(), myid(), ...
+// The client is created lazily and never recreated — create a new proxy
+// rather than caching one across requests (Octane and queue workers included).
+```
+
+> **Alias collision:** Cartalyst Sentinel registers the same `Sentinel` alias.
+> If both packages are installed, fully-qualify the facade
+> (`\Goopil\LaravelRedisSentinel\Facades\Sentinel::connection()`) or re-alias
+> it in `config/app.php`.
 
 ## Laravel Octane Support
 
