@@ -120,7 +120,6 @@
 
 ### Features
 
-* expose Sentinel facade for Sentinel topology access ([f0775ed](https://github.com/Goopil/laravel-redis-sentinel/commit/f0775edcfb7d67131e9fad829cd73e4ba0ffd9f9))
 * expose Sentinel facade for Sentinel topology access ([#159](https://github.com/Goopil/laravel-redis-sentinel/issues/159)) ([26fa386](https://github.com/Goopil/laravel-redis-sentinel/commit/26fa38632283d993844c06358457b6b7069954d4))
 
 
