@@ -22,7 +22,6 @@ use RedisSentinel;
  * @method bool flushconfig()
  * @method array<array-key, mixed>|false master(string $service)
  * @method array<array-key, array<array-key, mixed>> masters()
- * @method array<array-key, mixed>|false replicas(string $service)
  * @method array<array-key, mixed>|false slaves(string $service)
  * @method array<array-key, array<array-key, mixed>> sentinels(string $service)
  * @method bool ckquorum(string $service)
@@ -37,7 +36,7 @@ class SentinelProxy
      * name (lowercase — PHP method calls are case-insensitive).
      */
     private const SERVICE_AWARE = [
-        'ckquorum', 'failover', 'getmasteraddrbyname', 'master', 'masters',
+        'ckquorum', 'failover', 'getmasteraddrbyname', 'master',
         'replicas', 'reset', 'sentinels', 'slaves',
     ];
 

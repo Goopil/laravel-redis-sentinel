@@ -16,7 +16,7 @@ test('the proxy injects the service into service-aware calls', function () {
 
     expect($master)->toBeArray()
         ->and($master['ip'] ?? null)->toBe('127.0.0.1')
-        ->and($proxy->replicas())->toBeArray()
+        ->and($proxy->slaves())->toBeArray()
         ->and($proxy->sentinels())->toBeArray();
 });
 
@@ -54,4 +54,10 @@ test('a missing service name fails with a configuration error', function () {
 
     expect(fn () => Sentinel::connection('phpredis-sentinel')->master())
         ->toThrow(ConfigurationException::class);
+});
+
+test('the proxy forwards masters() without injecting the service', function () {
+    $masters = Sentinel::connection('phpredis-sentinel')->masters();
+
+    expect($masters)->toBeArray()->not->toBeEmpty();
 });
