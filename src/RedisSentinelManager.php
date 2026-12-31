@@ -92,13 +92,15 @@ class RedisSentinelManager extends RedisManager
      */
     public function sentinel(?string $name = null): SentinelProxy
     {
-        $connector = $this->resolveConnector($name ?: 'default');
+        $name = $this->patchHorizonConnectionName($name ?: 'default');
+
+        $connector = $this->resolveConnector($name);
 
         if (! $connector instanceof RedisSentinelConnector) {
-            throw new ConfigurationException(sprintf('Connection [%s] does not use the [phpredis-sentinel] driver.', $name ?: 'default'));
+            throw new ConfigurationException(sprintf('Connection [%s] does not use the [phpredis-sentinel] driver.', $name));
         }
 
-        return new SentinelProxy($connector, $name ?: 'default');
+        return new SentinelProxy($connector, $name);
     }
 
     /**

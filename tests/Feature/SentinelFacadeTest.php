@@ -61,3 +61,20 @@ test('the proxy forwards masters() without injecting the service', function () {
 
     expect($masters)->toBeArray()->not->toBeEmpty();
 });
+
+test('an explicit service argument is honored instead of injected', function () {
+    expect(Sentinel::connection('phpredis-sentinel')->master('master')['ip'] ?? null)->toBe('127.0.0.1');
+});
+
+test('the horizon connection alias resolves through horizon.use', function () {
+    if (! class_exists('Laravel\Horizon\Connectors\RedisConnector')) {
+        $this->markTestSkipped('Horizon is not installed.');
+    }
+
+    config([
+        'horizon.driver' => 'phpredis-sentinel',
+        'horizon.use' => 'phpredis-sentinel',
+    ]);
+
+    expect(Sentinel::connection('horizon')->master()['ip'] ?? null)->toBe('127.0.0.1');
+});

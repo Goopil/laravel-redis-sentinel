@@ -16,6 +16,7 @@ use RedisSentinel;
  * The client is created lazily through the connector's Sentinel resolution
  * path (retry and breaker included) and never recreated: create a fresh proxy
  * instead of caching one across requests.
+ * An explicitly passed service argument is forwarded as-is — injection only happens when the call has no arguments.
  *
  * @method bool ping()
  * @method string myid()
@@ -49,9 +50,12 @@ class SentinelProxy
         private readonly string $connectionName,
     ) {}
 
+    /**
+     * @param  array<int, mixed>  $arguments
+     */
     public function __call(string $method, array $arguments): mixed
     {
-        if (in_array(strtolower($method), self::SERVICE_AWARE, true)) {
+        if ($arguments === [] && in_array(strtolower($method), self::SERVICE_AWARE, true)) {
             array_unshift($arguments, $this->service());
         }
 
