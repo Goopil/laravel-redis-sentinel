@@ -85,19 +85,12 @@ class SentinelStatus extends Command
     {
         $missing = array_diff($requested, $names);
 
-        if ($missing !== []) {
-            return 'Unknown or non-Sentinel connection(s): '.implode(', ', $missing);
-        }
-
-        if ($names === []) {
-            return 'No Redis Sentinel connection defined in `database.redis`.';
-        }
-
-        if ($this->option('watch') && count($names) > 1) {
-            return 'Pass exactly one --connection to watch (found: '.implode(', ', $names).').';
-        }
-
-        return null;
+        return match (true) {
+            $missing !== [] => 'Unknown or non-Sentinel connection(s): '.implode(', ', $missing),
+            $names === [] => 'No Redis Sentinel connection defined in `database.redis`.',
+            $this->option('watch') && count($names) > 1 => 'Pass exactly one --connection to watch (found: '.implode(', ', $names).').',
+            default => null,
+        };
     }
 
     /**

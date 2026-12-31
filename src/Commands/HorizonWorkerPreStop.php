@@ -66,30 +66,7 @@ class HorizonWorkerPreStop extends Command
             ->filter(fn ($master) => str_starts_with($master->name, MasterSupervisor::basename().'-'))
             ->map(fn ($master) => (int) ($master->pid ?? 0))
             ->filter()
-            ->first();
-
-        if (! $pid) {
-            $process = $this->buildPgrepProcess(
-                $startCommand,
-                (int) $this->option('timeout')
-            );
-
-            $process->run();
-            $output = trim($process->getOutput());
-
-            // pgrep -f matches the pre-stop's own command line (it contains the
-            // start command); killing our own PID would abort the hook exactly
-            // when Horizon is already gone — the only case that runs this branch
-            $ownPid = (int) (getmypid() ?: 0);
-            $pids = array_values(array_filter(
-                array_map(trim(...), explode("\n", $output)),
-                fn (string $line): bool => ctype_digit($line) && (int) $line !== $ownPid
-            ));
-
-            if ($pids !== []) {
-                $pid = (int) $pids[0];
-            }
-        }
+            ->first() ?? $this->resolvePidByPgrep($startCommand);
 
         if ($pid) {
             $this->info(sprintf(
@@ -146,6 +123,27 @@ class HorizonWorkerPreStop extends Command
         }
 
         return 0;
+    }
+
+    /**
+     * Fallback PID lookup through pgrep -f when no Horizon master supervisor is
+     * registered. pgrep -f matches the pre-stop's own command line (it contains
+     * the start command); killing our own PID would abort the hook exactly when
+     * Horizon is already gone — the only case that runs this branch.
+     */
+    private function resolvePidByPgrep(string $startCommand): ?int
+    {
+        $process = $this->buildPgrepProcess($startCommand, (int) $this->option('timeout'));
+
+        $process->run();
+
+        $ownPid = (int) (getmypid() ?: 0);
+        $pids = array_values(array_filter(
+            array_map(trim(...), explode("\n", trim($process->getOutput()))),
+            fn (string $line): bool => ctype_digit($line) && (int) $line !== $ownPid
+        ));
+
+        return $pids === [] ? null : (int) $pids[0];
     }
 
     protected function buildPgrepProcess(string $startCommand, int $timeout): Process
