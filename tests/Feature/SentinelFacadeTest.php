@@ -1,0 +1,57 @@
+<?php
+
+use Goopil\LaravelRedisSentinel\Exceptions\ConfigurationException;
+use Goopil\LaravelRedisSentinel\Facades\Sentinel;
+use Goopil\LaravelRedisSentinel\SentinelProxy;
+
+test('Sentinel::connection resolves a proxy for the sentinel connection', function () {
+    expect(Sentinel::connection('phpredis-sentinel'))->toBeInstanceOf(SentinelProxy::class)
+        ->and(Sentinel::sentinel('phpredis-sentinel'))->toBeInstanceOf(SentinelProxy::class);
+});
+
+test('the proxy injects the service into service-aware calls', function () {
+    $proxy = Sentinel::connection('phpredis-sentinel');
+
+    $master = $proxy->master();
+
+    expect($master)->toBeArray()
+        ->and($master['ip'] ?? null)->toBe('127.0.0.1')
+        ->and($proxy->replicas())->toBeArray()
+        ->and($proxy->sentinels())->toBeArray();
+});
+
+test('the proxy forwards service-less calls untouched', function () {
+    expect(Sentinel::connection('phpredis-sentinel')->ping())->toBeTrue();
+});
+
+test('the proxy reports quorum reachability', function () {
+    // ckquorum's return shape varies across phpredis versions; only truthiness is stable.
+    expect(Sentinel::connection('phpredis-sentinel')->ckquorum())->toBeTruthy();
+});
+
+test('method calls are case-insensitive like PHP methods', function () {
+    $master = Sentinel::connection('phpredis-sentinel')->MASTER();
+
+    expect($master['ip'] ?? null)->toBe('127.0.0.1');
+});
+
+test('Sentinel::connection without a name targets the default connection', function () {
+    // Testbench's `default` connection is not Sentinel-backed: a clean
+    // configuration error proves the name resolves and validates.
+    expect(fn () => Sentinel::connection())->toThrow(ConfigurationException::class);
+});
+
+test('Sentinel::connection rejects non-sentinel connections', function () {
+    expect(fn () => Sentinel::connection('redis'))->toThrow(ConfigurationException::class);
+});
+
+test('Sentinel::connection rejects unknown connection names', function () {
+    expect(fn () => Sentinel::connection('does-not-exist'))->toThrow(ConfigurationException::class);
+});
+
+test('a missing service name fails with a configuration error', function () {
+    config()->set('database.redis.phpredis-sentinel.sentinel.service', null);
+
+    expect(fn () => Sentinel::connection('phpredis-sentinel')->master())
+        ->toThrow(ConfigurationException::class);
+});
