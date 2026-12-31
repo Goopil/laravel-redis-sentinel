@@ -15,20 +15,21 @@ use RedisSentinel;
  *
  * The client is created lazily through the connector's Sentinel resolution
  * path (retry and breaker included) and never recreated: create a fresh proxy
- * instead of caching one across requests.
- * An explicitly passed service argument is forwarded as-is — injection only happens when the call has no arguments.
+ * instead of caching one across requests. An explicitly passed service
+ * argument is forwarded as-is — injection only happens when the call has no
+ * arguments.
  *
  * @method bool ping()
  * @method string myid()
  * @method bool flushconfig()
- * @method array<array-key, mixed>|false master(string $service)
+ * @method array<array-key, mixed>|false master(string $service = null)
  * @method array<array-key, array<array-key, mixed>> masters()
- * @method array<array-key, mixed>|false slaves(string $service)
- * @method array<array-key, array<array-key, mixed>> sentinels(string $service)
- * @method bool ckquorum(string $service)
- * @method bool failover(string $service)
- * @method bool reset(string $service)
- * @method array<array-key, mixed>|false getMasterAddrByName(string $service)
+ * @method array<array-key, mixed>|false slaves(string $service = null)
+ * @method array<array-key, array<array-key, mixed>> sentinels(string $service = null)
+ * @method bool ckquorum(string $service = null)
+ * @method bool failover(string $service = null)
+ * @method bool reset(string $service = null)
+ * @method array<array-key, mixed>|false getMasterAddrByName(string $service = null)
  */
 class SentinelProxy
 {

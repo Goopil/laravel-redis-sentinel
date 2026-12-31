@@ -578,10 +578,12 @@ $topology->ping();        // service-less calls pass through unchanged
 // rather than caching one across requests (Octane and queue workers included).
 ```
 
-> **Alias collision:** Cartalyst Sentinel registers the same `Sentinel` alias.
-> If both packages are installed, fully-qualify the facade
-> (`\Goopil\LaravelRedisSentinel\Facades\Sentinel::connection()`) or re-alias
-> it in `config/app.php`.
+> **Alias collision:** this package registers no `Sentinel` alias itself. If
+> you alias the facade under `Sentinel` in `config/app.php` while Cartalyst
+> Sentinel is installed (it claims that alias), the last registration wins —
+> fully-qualify the facade
+> (`\Goopil\LaravelRedisSentinel\Facades\Sentinel::connection()`) or pick
+> another alias name.
 
 ## Laravel Octane Support
 
