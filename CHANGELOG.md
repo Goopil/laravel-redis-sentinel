@@ -1,3 +1,18 @@
+# Changelog
+
+## [1.15.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.14.0...1.15.0) (2026-12-31)
+
+
+### Features
+
+* expose Sentinel facade for Sentinel topology access ([#159](https://github.com/Goopil/laravel-redis-sentinel/issues/159)) ([26fa386](https://github.com/Goopil/laravel-redis-sentinel/commit/26fa38632283d993844c06358457b6b7069954d4))
+
+
+### Bug Fixes
+
+* **proxy:** correct Sentinel service-aware method list ([aca4929](https://github.com/Goopil/laravel-redis-sentinel/commit/aca49295e3179957bee3d5bb63b0970dfebc34b3))
+* **proxy:** patch Horizon alias name and honor explicit service args ([cdd1fbf](https://github.com/Goopil/laravel-redis-sentinel/commit/cdd1fbf64e2da6b5df8c47d3c92682bd45f19858))
+
 ## [1.14.0](https://github.com/Goopil/laravel-redis-sentinel/compare/1.13.0...1.14.0) (2026-12-30)
 
 
