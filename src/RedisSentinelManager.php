@@ -85,6 +85,25 @@ class RedisSentinelManager extends RedisManager
     }
 
     /**
+     * A lazy handle on the Sentinel client backing a connection, for topology
+     * inspection and Sentinel operations (see SentinelProxy).
+     *
+     * @throws ConfigurationException
+     */
+    public function sentinel(?string $name = null): SentinelProxy
+    {
+        $name = $this->patchHorizonConnectionName($name ?: 'default');
+
+        $connector = $this->resolveConnector($name);
+
+        if (! $connector instanceof RedisSentinelConnector) {
+            throw new ConfigurationException(sprintf('Connection [%s] does not use the [phpredis-sentinel] driver.', $name));
+        }
+
+        return new SentinelProxy($connector, $name);
+    }
+
+    /**
      * Resolve a plain (non-Sentinel) connection with an explicit driver, so
      * concurrent resolutions never observe a swapped shared $driver property
      * (same coroutine race the sentinel path avoids via sentinelConnector()).
